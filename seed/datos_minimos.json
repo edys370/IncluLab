@@ -1,0 +1,198 @@
+{
+  "casos": [
+    {
+      "codigo_seudonimo": "CASO-FIS-001",
+      "estado": "Registrado",
+      "perfil_tipo": "discapacidad_fisica",
+      "nota": "Caso ficticio: movilidad reducida en miembros inferiores"
+    },
+    {
+      "codigo_seudonimo": "CASO-INT-002",
+      "estado": "Registrado",
+      "perfil_tipo": "discapacidad_intelectual",
+      "nota": "Caso ficticio: apoyo en comprensión de instrucciones complejas"
+    },
+    {
+      "codigo_seudonimo": "CASO-SEN-003",
+      "estado": "Registrado",
+      "perfil_tipo": "discapacidad_sensorial_psicosocial",
+      "nota": "Caso ficticio: discapacidad auditiva/visual con componente psicosocial"
+    }
+  ],
+  "preguntas_banco": [
+    {
+      "fase": "apertura",
+      "texto_original": "¿Cómo te gustaría que te llamemos durante esta conversación?",
+      "dimension": "preferencias",
+      "version": 1,
+      "activo": true
+    },
+    {
+      "fase": "apertura",
+      "texto_original": "Cuéntame qué te motiva a buscar un trabajo en este momento.",
+      "dimension": "motivacion",
+      "version": 1,
+      "activo": true
+    },
+    {
+      "fase": "experiencia",
+      "texto_original": "¿Has tenido alguna experiencia laboral o de voluntariado? ¿Qué hiciste?",
+      "dimension": "experiencia",
+      "version": 1,
+      "activo": true
+    },
+    {
+      "fase": "experiencia",
+      "texto_original": "¿Qué tareas se te dan bien o te resultan cómodas?",
+      "dimension": "habilidades",
+      "version": 1,
+      "activo": true
+    },
+    {
+      "fase": "situaciones",
+      "texto_original": "Imagina que en el trabajo te piden una tarea nueva. ¿Cómo te gustaría que te la expliquen?",
+      "dimension": "comunicacion",
+      "version": 1,
+      "activo": true
+    },
+    {
+      "fase": "situaciones",
+      "texto_original": "Si te sientes cansado o necesitas un descanso, ¿cómo prefieres pedirlo?",
+      "dimension": "autorregulacion",
+      "version": 1,
+      "activo": true
+    },
+    {
+      "fase": "cierre",
+      "texto_original": "¿Hay algo importante que quieras que el equipo sepa antes de terminar?",
+      "dimension": "cierre",
+      "version": 1,
+      "activo": true
+    },
+    {
+      "fase": "cierre",
+      "texto_original": "¿Qué tipo de trabajo te gustaría probar primero?",
+      "dimension": "intereses",
+      "version": 1,
+      "activo": true
+    }
+  ],
+  "puestos": [
+    {
+      "codigo": "ONET-43-4051",
+      "nombre": "Atención al cliente presencial",
+      "demandas": {
+        "comunicacion": 3,
+        "movilidad": 2,
+        "atencion": 3,
+        "resistencia": 2,
+        "trabajo_equipo": 3
+      },
+      "condiciones_entorno": {
+        "ruido": "moderado",
+        "horario": "diurno"
+      },
+      "fuente": "O*NET",
+      "estado": "activo",
+      "version": 1
+    },
+    {
+      "codigo": "ONET-43-9061",
+      "nombre": "Asistente administrativo de oficina",
+      "demandas": {
+        "comunicacion": 2,
+        "movilidad": 1,
+        "atencion": 3,
+        "uso_computadora": 3,
+        "organizacion": 3
+      },
+      "condiciones_entorno": {
+        "ruido": "bajo",
+        "horario": "diurno"
+      },
+      "fuente": "O*NET",
+      "estado": "activo",
+      "version": 1
+    },
+    {
+      "codigo": "ONET-51-9199",
+      "nombre": "Operario de ensamble ligero",
+      "demandas": {
+        "movilidad": 2,
+        "motricidad_fina": 3,
+        "atencion": 2,
+        "resistencia": 3,
+        "seguimiento_instrucciones": 3
+      },
+      "condiciones_entorno": {
+        "ruido": "alto",
+        "horario": "turnos"
+      },
+      "fuente": "O*NET",
+      "estado": "activo",
+      "version": 1
+    },
+    {
+      "codigo": "INCL-RETAIL-01",
+      "nombre": "Apoyo en tienda y reposición",
+      "demandas": {
+        "movilidad": 3,
+        "comunicacion": 2,
+        "carga_fisica": 2,
+        "atencion": 2,
+        "trabajo_equipo": 2
+      },
+      "condiciones_entorno": {
+        "ruido": "moderado",
+        "horario": "flexible"
+      },
+      "fuente": "INCLULAB",
+      "estado": "activo",
+      "version": 1
+    },
+    {
+      "codigo": "INCL-DATA-01",
+      "nombre": "Digitación y organización de archivos",
+      "demandas": {
+        "uso_computadora": 3,
+        "atencion": 3,
+        "movilidad": 1,
+        "comunicacion": 1,
+        "precision": 3
+      },
+      "condiciones_entorno": {
+        "ruido": "bajo",
+        "horario": "diurno"
+      },
+      "fuente": "INCLULAB",
+      "estado": "borrador",
+      "version": 1
+    }
+  ],
+  "ajustes_razonables": [
+    {
+      "dimension": "movilidad",
+      "limitacion": "desplazamiento reducido",
+      "descripcion": "Puesto de trabajo accesible en planta baja o con ascensor, sin barreras de ingreso.",
+      "costo_estimado": "bajo",
+      "referencia": "JAN-MOV-001",
+      "activo": true
+    },
+    {
+      "dimension": "comunicacion",
+      "limitacion": "comprensión oral compleja",
+      "descripcion": "Instrucciones por escrito o pictogramas, con tiempo adicional para preguntas.",
+      "costo_estimado": "bajo",
+      "referencia": "JAN-COM-014",
+      "activo": true
+    },
+    {
+      "dimension": "atencion",
+      "limitacion": "distractores ambientales",
+      "descripcion": "Espacio de trabajo con menor ruido y pausas programadas cortas.",
+      "costo_estimado": "medio",
+      "referencia": "JAN-ATN-007",
+      "activo": true
+    }
+  ]
+}
