@@ -105,3 +105,6 @@ class ExportacionCsv(SQLModel, table=True):
     ruta_archivo: str = Field(sa_column=str_col(500))
     filas_exportadas: int = Field(sa_column=int_col())
     created_at: datetime = Field(default_factory=_utcnow, sa_column=ts_now())
+
+
+ExportacionCSV = ExportacionCsv
