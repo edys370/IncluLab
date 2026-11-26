@@ -1,6 +1,6 @@
 # INCLULAB-AI — Documento de Requerimientos del Producto (SRS)
 
-> **Nota:** Documento generado a partir de [ProducRequirements.pdf](./ProducRequirements.pdf), organizado por **etapas** (sin fechas de calendario) y con la asignación de responsabilidades actualizada para **Edisson Morocho (Backend)** y **Cristian (Frontend)**.
+> **Nota:** Documento generado a partir de [ProducRequirements.pdf](./ProducRequirements.pdf), organizado por **etapas** y con la asignación de responsabilidades actualizada para **Edisson Morocho (Backend)** y **Cristian (Frontend)**.
 
 ---
 
