@@ -1,0 +1,112 @@
+# docker-compose.yml
+# Stack INCLULAB-AI: Caddy 2 + API FastAPI + Web React + PostgreSQL + Ollama + backup sidecar
+# Responsabilidad T4 (Edisson Morocho). No modificar sin coordinación con T2/T3.
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: inclulab
+      POSTGRES_USER: inclulab
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U inclulab -d inclulab"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - inclulab_net
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgresql+psycopg://inclulab:${DB_PASSWORD}@postgres:5432/inclulab
+      OLLAMA_BASE_URL: http://ollama:11434
+      SECRET_KEY_FILE: /run/secrets/app_secret
+    volumes:
+      - ./app:/app
+      - ./seed:/seed
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    networks:
+      - inclulab_net
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    ports:
+      - "80:80"
+    depends_on:
+      - api
+    networks:
+      - inclulab_net
+
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama_models:/root/.ollama/models
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    networks:
+      - inclulab_net
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "443:443"
+      - "80:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+      - web
+    networks:
+      - inclulab_net
+
+  backup-cron:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    entrypoint: ["sh", "-c", "while true; do /app/scripts/backup.sh; sleep 86400; done"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://inclulab:${DB_PASSWORD}@postgres:5432/inclulab
+      GPG_PASSPHRASE_FILE: /run/secrets/gpg_passphrase
+    volumes:
+      - ./backup:/backup
+      - ./scripts:/scripts
+    depends_on:
+      - postgres
+    networks:
+      - inclulab_net
+
+volumes:
+  postgres_data:
+  ollama_models:
+  caddy_data:
+  caddy_config:
+
+networks:
+  inclulab_net:
+    driver: bridge

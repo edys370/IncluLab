@@ -1,0 +1,35 @@
+# Dockerfile.jetson
+# Servicio Jetson Orin Nano para INCLULAB-AI.
+# Base: arm64v8/python:3.12-slim. Instala MediaPipe, OpenCV, faster-whisper.
+# Copia servicio de estación Jetson y expone puerto 8765 para websockets.
+# No se construye en CI, solo en entornos Jetson reales.
+
+FROM arm64v8/python:3.12-slim
+
+# Instalar dependencias del sistema
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgl1 \
+    libglib2.0-0 \
+    libsm6 \
+    libxext6 \
+    libxrender1 \
+    libgomp1 \
+    libatlas-base-dev \
+    libopenblas-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Copiar código de aplicación y dependencias
+COPY app/ ./app/
+COPY scripts/ ./scripts/
+
+# Instalar dependencias de Python (usando uv)
+RUN pip install --no-cache-dir uv && \
+    uv pip install --system --no-cache-dir .
+
+# Exponer puerto para websockets
+EXPOSE 8765
+
+# Entrypoint: ejecutar agente de estación Jetson
+CMD ["python", "-m", "app.agente_estacion"]

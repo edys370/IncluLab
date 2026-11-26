@@ -1,0 +1,40 @@
+# Dockerfile.web
+# Frontend React + TypeScript + Vite para INCLULAB-AI.
+# Build estático y servido con Caddy (o nginx). Multi-arch: amd64.
+
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+# Copiar package files
+COPY web/package*.json ./
+COPY web/tsconfig*.json ./
+
+# Instalar dependencias
+RUN npm ci
+
+# Copiar código fuente
+COPY web/ ./
+
+# Build de producción
+RUN npm run build
+
+# ------------------------------------------------------------
+# Stage de producción: servir estáticos con Caddy
+# ------------------------------------------------------------
+FROM caddy:2-alpine
+
+WORKDIR /usr/share/caddy
+
+# Copiar build estático
+COPY --from=builder /app/dist/ ./
+
+# Copiar Caddyfile específico para web (o usar el global)
+# El Caddyfile global en docker-compose maneja el proxy /api/* -> api:8000
+# Aquí solo servimos estáticos
+
+EXPOSE 80
+
+# Healthcheck
+HEALTHCHECK --interval=15s --timeout=5s --retries=3 \
+    CMD curl -f http://localhost/ || exit 1
