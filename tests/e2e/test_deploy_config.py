@@ -1,0 +1,121 @@
+"""Tests de configuración de despliegue sin requerir Docker."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+import yaml
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _load_compose() -> dict:
+    """Carga y parsea docker-compose.yml desde la raíz del worktree."""
+    compose_path = REPO_ROOT / "docker-compose.yml"
+    assert compose_path.is_file(), f"No existe {compose_path}"
+    with compose_path.open("r", encoding="utf-8") as fh:
+        data = yaml.safe_load(fh)
+    assert isinstance(data, dict)
+    return data
+
+
+def _extract_host_port(port_spec: str | int | dict) -> str | None:
+    """Extrae el puerto de host de una entrada de `ports` en Compose."""
+    if isinstance(port_spec, dict):
+        published = port_spec.get("published")
+        return str(published) if published is not None else None
+    raw = str(port_spec).split("/", maxsplit=1)[0]
+    parts = raw.split(":")
+    if len(parts) == 2:
+        return parts[0]
+    if len(parts) >= 3:
+        return parts[-2]
+    return None
+
+
+def test_compose_has_six_required_services() -> None:
+    """Valida que docker-compose.yml defina los 6 servicios requeridos."""
+    compose = _load_compose()
+    services = compose.get("services", {})
+    expected = {"postgres", "api", "web", "ollama", "caddy", "backup-cron"}
+    assert set(services.keys()) == expected
+
+
+def test_compose_no_duplicate_host_ports() -> None:
+    """Valida que ningún puerto de host esté duplicado entre servicios."""
+    compose = _load_compose()
+    services = compose.get("services", {})
+    seen_ports: dict[str, str] = {}
+
+    for service_name, service_cfg in services.items():
+        for port_spec in service_cfg.get("ports", []) or []:
+            host_port = _extract_host_port(port_spec)
+            if host_port is None:
+                continue
+            assert host_port not in seen_ports, (
+                f"Puerto de host {host_port} duplicado entre "
+                f"{seen_ports[host_port]} y {service_name}"
+            )
+            seen_ports[host_port] = service_name
+
+
+def test_web_uses_expose_without_colliding_with_caddy() -> None:
+    """Valida que el servicio web use expose y no publique el puerto 80."""
+    compose = _load_compose()
+    services = compose.get("services", {})
+    web = services["web"]
+    caddy = services["caddy"]
+
+    web_host_ports = {
+        _extract_host_port(p) for p in (web.get("ports") or [])
+    }
+    caddy_host_ports = {
+        _extract_host_port(p) for p in (caddy.get("ports") or [])
+    }
+
+    assert "80" in caddy_host_ports
+    assert "80" not in web_host_ports
+    assert "80" in [str(p) for p in (web.get("expose") or [])]
+
+
+def test_api_mounts_app_and_seed_without_hiding_workdir() -> None:
+    """Valida que api monte ./app:/app/app y ./seed:/app/seed."""
+    compose = _load_compose()
+    api = compose["services"]["api"]
+    volumes = api.get("volumes", [])
+
+    assert "./app:/app/app" in volumes
+    assert "./seed:/app/seed" in volumes
+
+
+def test_required_deploy_files_and_executable_backup_script_exist() -> None:
+    """Valida la existencia de artefactos de despliegue y permisos de backup.sh."""
+    required_files = [
+        "Dockerfile.api",
+        "Dockerfile.web",
+        "Dockerfile.jetson",
+        "Caddyfile",
+        "scripts/backup.sh",
+        ".github/workflows/ci.yml",
+        "docs/operacion/manual_instalacion.md",
+    ]
+    for rel_path in required_files:
+        target = REPO_ROOT / rel_path
+        assert target.is_file(), f"Falta archivo requerido: {rel_path}"
+
+    backup_script = REPO_ROOT / "scripts/backup.sh"
+    assert os.access(backup_script, os.X_OK), "scripts/backup.sh debe ser ejecutable"
+
+
+def test_conftest_defines_five_frozen_fixtures() -> None:
+    """Valida que tests/conftest.py defina las 5 fixtures congeladas."""
+    conftest_path = REPO_ROOT / "tests/conftest.py"
+    assert conftest_path.is_file()
+    content = conftest_path.read_text(encoding="utf-8")
+
+    frozen_fixtures = ("engine", "session", "client", "auth_headers", "seeded_db")
+    for fixture_name in frozen_fixtures:
+        assert f"def {fixture_name}(" in content, (
+            f"Falta fixture congelada '{fixture_name}' en tests/conftest.py"
+        )
