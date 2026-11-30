@@ -9,6 +9,8 @@ services:
       POSTGRES_DB: inclulab
       POSTGRES_USER: inclulab
       POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -23,15 +25,20 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.api
+    ports:
+      - "8000:8000"
     depends_on:
       postgres:
         condition: service_healthy
       ollama:
         condition: service_started
     environment:
-      DATABASE_URL: postgresql+psycopg://inclulab:${DB_PASSWORD}@postgres:5432/inclulab
+      DATABASE_URL: postgresql+psycopg://inclulab:${DB_PASSWORD:-inclulab_dev_pass}@postgres:5432/inclulab
       OLLAMA_BASE_URL: http://ollama:11434
       SECRET_KEY_FILE: /run/secrets/app_secret
+    secrets:
+      - db_password
+      - app_secret
     volumes:
       - ./app:/app/app
       - ./seed:/app/seed
@@ -60,13 +67,6 @@ services:
       - ollama_models:/root/.ollama/models
     environment:
       OLLAMA_HOST: 0.0.0.0:11434
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: 1
-              capabilities: [gpu]
     networks:
       - inclulab_net
 
@@ -89,17 +89,30 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.api
-    entrypoint: ["sh", "-c", "while true; do /app/scripts/backup.sh; sleep 86400; done"]
+    entrypoint: ["sh", "-c", "while true; do /app/scripts/backup.sh || true; sleep 86400; done"]
     environment:
-      DATABASE_URL: postgresql+psycopg://inclulab:${DB_PASSWORD}@postgres:5432/inclulab
+      DATABASE_URL: postgresql+psycopg://inclulab:${DB_PASSWORD:-inclulab_dev_pass}@postgres:5432/inclulab
+      PGPASSWORD: ${DB_PASSWORD:-inclulab_dev_pass}
       GPG_PASSPHRASE_FILE: /run/secrets/gpg_passphrase
+    secrets:
+      - db_password
+      - gpg_passphrase
     volumes:
       - ./backup:/backup
       - ./scripts:/scripts
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     networks:
       - inclulab_net
+
+secrets:
+  db_password:
+    file: ./secrets/db_password
+  app_secret:
+    file: ./secrets/app_secret
+  gpg_passphrase:
+    file: ./secrets/gpg_passphrase
 
 volumes:
   postgres_data:
