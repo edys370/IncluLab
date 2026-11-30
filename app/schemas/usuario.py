@@ -1,7 +1,6 @@
 """Schemas Pydantic de autenticación, usuarios y 2FA (RF-01, RF-40)."""
 
 from datetime import datetime
-from typing import Optional
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -10,7 +9,7 @@ from pydantic import BaseModel, Field
 class LoginRequest(BaseModel):
     email: str
     password: str
-    rol: Optional[str] = None
+    rol: str | None = None
 
 
 class UsuarioBrief(BaseModel):
@@ -39,7 +38,7 @@ class UsuarioAdminItem(BaseModel):
     email: str
     rol: str
     activo: bool
-    created_at: Optional[datetime] = None
+    created_at: datetime | None = None
 
 
 class UsuarioCreateRequest(BaseModel):
@@ -50,8 +49,8 @@ class UsuarioCreateRequest(BaseModel):
 
 
 class UsuarioPatchRequest(BaseModel):
-    activo: Optional[bool] = None
-    rol: Optional[str] = None
+    activo: bool | None = None
+    rol: str | None = None
 
 
 class UsuarioPatchResponse(BaseModel):

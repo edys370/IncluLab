@@ -37,6 +37,6 @@ def test_ollama_timeout_raises_specific_error() -> None:
         client = OllamaClient(base_url="http://localhost:11434", timeout_sec=3.0)
         try:
             client.generate("Hola")
-            assert False, "Debió lanzar OllamaTimeoutError"
+            raise AssertionError("Debió lanzar OllamaTimeoutError")
         except OllamaTimeoutError:
             assert True

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import threading
 from dataclasses import dataclass
-from typing import Optional
 
 import httpx
 
@@ -25,7 +24,7 @@ class HeartbeatClient:
         self,
         api_base_url: str,
         *,
-        token: Optional[str] = None,
+        token: str | None = None,
         verify_tls: bool | str = True,
         timeout_sec: float = 3.0,
     ) -> None:
@@ -68,8 +67,8 @@ class HeartbeatRunner:
         self.estacion_id = estacion_id
         self.interval_sec = interval_sec
         self._stop_event = threading.Event()
-        self._thread: Optional[threading.Thread] = None
-        self.last_error: Optional[str] = None
+        self._thread: threading.Thread | None = None
+        self.last_error: str | None = None
 
     def start(self) -> None:
         """Inicia el envío periódico de heartbeats en un hilo daemon."""

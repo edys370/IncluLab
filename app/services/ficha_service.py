@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlmodel import Session, select
@@ -123,7 +123,7 @@ def actualizar_ficha(
     ).first()
     nueva_version = (ultima.version + 1) if ultima else 1
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     ficha = FichaFuncional(
         caso_id=caso_id,
         version=nueva_version,

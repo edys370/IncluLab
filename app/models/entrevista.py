@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Optional
 from uuid import UUID, uuid4
 
 from sqlalchemy import Index
@@ -33,7 +32,7 @@ class PreguntaBanco(SQLModel, table=True):
     id: UUID = Field(default_factory=uuid4, sa_column=uuid_pk())
     fase: FasePregunta = Field(sa_column=str_col(20))
     texto_original: str = Field(sa_column=text_col())
-    dimension: Optional[str] = Field(default=None, sa_column=str_col(50, nullable=True))
+    dimension: str | None = Field(default=None, sa_column=str_col(50, nullable=True))
     version: int = Field(default=1, sa_column=int_col(default=1))
     activo: bool = Field(default=True, sa_column=bool_col(default=True))
 
@@ -54,10 +53,10 @@ class Entrevista(SQLModel, table=True):
         sa_column=str_col(20),
     )
     modalidad: ModalidadEntrevista = Field(sa_column=str_col(20))
-    iniciada_en: Optional[datetime] = Field(
+    iniciada_en: datetime | None = Field(
         default=None, sa_column=ts_col(nullable=True)
     )
-    terminada_en: Optional[datetime] = Field(
+    terminada_en: datetime | None = Field(
         default=None, sa_column=ts_col(nullable=True)
     )
 
@@ -74,19 +73,19 @@ class EntrevistaTurno(SQLModel, table=True):
     id: UUID = Field(default_factory=uuid4, sa_column=uuid_pk())
     entrevista_id: UUID = Field(sa_column=uuid_col(foreign_key="entrevista.id"))
     pregunta_id: UUID = Field(sa_column=uuid_col(foreign_key="pregunta_banco.id"))
-    respuesta_texto: Optional[str] = Field(
+    respuesta_texto: str | None = Field(
         default=None, sa_column=text_col(nullable=True)
     )
-    respuesta_audio_path: Optional[str] = Field(
+    respuesta_audio_path: str | None = Field(
         default=None, sa_column=str_col(500, nullable=True)
     )
-    transcript: Optional[str] = Field(default=None, sa_column=text_col(nullable=True))
+    transcript: str | None = Field(default=None, sa_column=text_col(nullable=True))
     timestamp_inicio: datetime = Field(sa_column=ts_col(nullable=False))
-    timestamp_fin: Optional[datetime] = Field(
+    timestamp_fin: datetime | None = Field(
         default=None, sa_column=ts_col(nullable=True)
     )
-    cita: Optional[str] = Field(default=None, sa_column=text_col(nullable=True))
-    resumen: Optional[str] = Field(default=None, sa_column=text_col(nullable=True))
+    cita: str | None = Field(default=None, sa_column=text_col(nullable=True))
+    resumen: str | None = Field(default=None, sa_column=text_col(nullable=True))
     correccion_usuario: bool = Field(
         default=False, sa_column=bool_col(default=False)
     )

@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import Index
@@ -22,7 +22,7 @@ from app.models.types import (
 
 
 def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class FichaFuncional(SQLModel, table=True):
@@ -54,7 +54,7 @@ class FactorEntorno(SQLModel, table=True):
     ficha_id: UUID = Field(sa_column=uuid_col(foreign_key="ficha_funcional.id"))
     codigo: str = Field(sa_column=str_col(50))
     tipo: TipoFactorEntorno = Field(sa_column=str_col(20))
-    descripcion: Optional[str] = Field(default=None, sa_column=text_col(nullable=True))
+    descripcion: str | None = Field(default=None, sa_column=text_col(nullable=True))
 
 
 class InteresLaboral(SQLModel, table=True):
@@ -67,5 +67,5 @@ class InteresLaboral(SQLModel, table=True):
     ficha_id: UUID = Field(sa_column=uuid_col(foreign_key="ficha_funcional.id"))
     tipo: TipoInteresLaboral = Field(sa_column=str_col(20))
     contenido: str = Field(sa_column=text_col())
-    transcript: Optional[str] = Field(default=None, sa_column=text_col(nullable=True))
+    transcript: str | None = Field(default=None, sa_column=text_col(nullable=True))
     timestamp: datetime = Field(default_factory=_utcnow, sa_column=ts_now())

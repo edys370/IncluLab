@@ -1,6 +1,5 @@
 """Router de entrevista simulada adaptativa (RF-12..RF-18)."""
 
-from typing import List
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
@@ -128,7 +127,7 @@ def solicitar_ayuda(
 
 @router.get(
     "/{entrevista_id}/transcripcion",
-    response_model=List[TranscripcionTurnoItem],
+    response_model=list[TranscripcionTurnoItem],
     status_code=status.HTTP_200_OK,
     summary="Obtener transcripción con marcas de tiempo",
 )

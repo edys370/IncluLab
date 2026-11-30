@@ -1,7 +1,7 @@
 """Schemas Pydantic de estaciones Jetson, escenarios y mediciones (RF-19..RF-25)."""
 
 from datetime import datetime
-from typing import Any, Dict, Optional
+from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -10,7 +10,7 @@ from pydantic import BaseModel
 class EstacionRegistroRequest(BaseModel):
     nombre: str
     ip: str
-    version_agente: Optional[str] = None
+    version_agente: str | None = None
 
 
 class EstacionRegistroResponse(BaseModel):
@@ -30,8 +30,8 @@ class EstacionItem(BaseModel):
     nombre: str
     ip: str
     estado: str
-    ultimo_heartbeat: Optional[datetime] = None
-    version_agente: Optional[str] = None
+    ultimo_heartbeat: datetime | None = None
+    version_agente: str | None = None
 
 
 class EscenarioAsignarRequest(BaseModel):
@@ -46,15 +46,15 @@ class EscenarioAsignarResponse(BaseModel):
 
 
 class ParadaResponse(BaseModel):
-    ejecucion_id: Optional[UUID] = None
+    ejecucion_id: UUID | None = None
     estado: str
     timestamp: datetime
 
 
 class MedicionesRequest(BaseModel):
     ejecucion_id: UUID
-    mediciones: Dict[str, Any]
-    video_path: Optional[str] = None
+    mediciones: dict[str, Any]
+    video_path: str | None = None
 
 
 class MedicionesResponse(BaseModel):

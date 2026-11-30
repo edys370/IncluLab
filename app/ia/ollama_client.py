@@ -5,8 +5,8 @@ from __future__ import annotations
 import os
 import time
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from datetime import UTC, datetime
+from typing import Any
 from urllib.parse import urlparse
 
 import httpx
@@ -31,7 +31,7 @@ class OllamaResponse:
     prompt_version: str
     latency_ms: float
     created_at: str
-    raw: Dict[str, Any]
+    raw: dict[str, Any]
 
 
 def _validate_local_url(base_url: str) -> str:
@@ -49,8 +49,8 @@ class OllamaClient:
 
     def __init__(
         self,
-        base_url: Optional[str] = None,
-        default_model: Optional[str] = None,
+        base_url: str | None = None,
+        default_model: str | None = None,
         timeout_sec: float = 3.0,
     ) -> None:
         raw_url = base_url or os.getenv("OLLAMA_BASE_URL", "http://ollama:11434")
@@ -62,15 +62,15 @@ class OllamaClient:
         self,
         prompt: str,
         *,
-        model: Optional[str] = None,
+        model: str | None = None,
         prompt_version: str = "1.0.0",
-        system: Optional[str] = None,
+        system: str | None = None,
         temperature: float = 0.2,
         format_json: bool = False,
     ) -> OllamaResponse:
         """Ejecuta /api/generate en Ollama y retorna texto + trazabilidad."""
         target_model = model or self.default_model
-        payload: Dict[str, Any] = {
+        payload: dict[str, Any] = {
             "model": target_model,
             "prompt": prompt,
             "stream": False,
@@ -100,7 +100,7 @@ class OllamaClient:
             model=data.get("model", target_model),
             prompt_version=prompt_version,
             latency_ms=latency_ms,
-            created_at=datetime.now(timezone.utc).isoformat(),
+            created_at=datetime.now(UTC).isoformat(),
             raw=data,
         )
 
@@ -108,15 +108,15 @@ class OllamaClient:
         self,
         prompt: str,
         *,
-        model: Optional[str] = None,
+        model: str | None = None,
         prompt_version: str = "1.0.0",
-        system: Optional[str] = None,
+        system: str | None = None,
         temperature: float = 0.2,
         format_json: bool = False,
     ) -> OllamaResponse:
         """Versión asíncrona de generate() para endpoints async."""
         target_model = model or self.default_model
-        payload: Dict[str, Any] = {
+        payload: dict[str, Any] = {
             "model": target_model,
             "prompt": prompt,
             "stream": False,
@@ -146,21 +146,21 @@ class OllamaClient:
             model=data.get("model", target_model),
             prompt_version=prompt_version,
             latency_ms=latency_ms,
-            created_at=datetime.now(timezone.utc).isoformat(),
+            created_at=datetime.now(UTC).isoformat(),
             raw=data,
         )
 
     def chat(
         self,
-        messages: List[Dict[str, str]],
+        messages: list[dict[str, str]],
         *,
-        model: Optional[str] = None,
+        model: str | None = None,
         prompt_version: str = "1.0.0",
         temperature: float = 0.2,
     ) -> OllamaResponse:
         """Ejecuta /api/chat en Ollama preservando trazabilidad."""
         target_model = model or self.default_model
-        payload: Dict[str, Any] = {
+        payload: dict[str, Any] = {
             "model": target_model,
             "messages": messages,
             "stream": False,
@@ -187,7 +187,7 @@ class OllamaClient:
             model=data.get("model", target_model),
             prompt_version=prompt_version,
             latency_ms=latency_ms,
-            created_at=datetime.now(timezone.utc).isoformat(),
+            created_at=datetime.now(UTC).isoformat(),
             raw=data,
         )
 

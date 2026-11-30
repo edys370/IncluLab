@@ -1,7 +1,6 @@
 """Schemas Pydantic de informes accesibles y PDF (RF-36..RF-39)."""
 
 from datetime import datetime
-from typing import Optional
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -12,8 +11,8 @@ class InformeResponse(BaseModel):
     caso_id: UUID
     perfil_id: UUID
     estado: str
-    contenido_html: Optional[str] = None
-    pdf_path: Optional[str] = None
+    contenido_html: str | None = None
+    pdf_path: str | None = None
 
 
 class InformeGenerarPdfResponse(BaseModel):
@@ -22,7 +21,7 @@ class InformeGenerarPdfResponse(BaseModel):
 
 
 class InformeAprobarRequest(BaseModel):
-    aprobado_por: Optional[UUID] = None
+    aprobado_por: UUID | None = None
 
 
 class InformeAprobarResponse(BaseModel):

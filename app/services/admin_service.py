@@ -6,7 +6,6 @@ import csv
 import io
 from collections import Counter
 from datetime import datetime
-from typing import Optional
 from uuid import UUID
 
 from sqlmodel import Session, select
@@ -131,10 +130,10 @@ def actualizar_usuario(
 
 def consultar_auditoria(
     db: Session,
-    usuario_id: Optional[UUID] = None,
-    entidad: Optional[str] = None,
-    desde: Optional[datetime] = None,
-    hasta: Optional[datetime] = None,
+    usuario_id: UUID | None = None,
+    entidad: str | None = None,
+    desde: datetime | None = None,
+    hasta: datetime | None = None,
 ) -> list[AuditoriaItem]:
     """Consulta de solo lectura sobre la bitácora de auditoría inmutable (RF-41)."""
     stmt = select(Auditoria)

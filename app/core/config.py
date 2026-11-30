@@ -1,6 +1,4 @@
 """Application configuration from environment variables (Pydantic Settings)."""
-import os
-from typing import Any, Dict
 
 from pydantic_settings import BaseSettings
 
@@ -26,7 +24,7 @@ settings = Settings()
 # Cargado opcional de SECRET_KEY desde archivo (Docker secret)
 if settings.SECRET_KEY_FILE:
     try:
-        with open(settings.SECRET_KEY_FILE, "r") as f:
+        with open(settings.SECRET_KEY_FILE) as f:
             settings.SECRET_KEY = f.read().strip()
     except FileNotFoundError:
         pass

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from sqlmodel import Session
@@ -17,7 +17,7 @@ def registrar_auditoria(
     accion: str,
     entidad: str,
     entidad_id: UUID,
-    detalle: Optional[dict[str, Any]] = None,
+    detalle: dict[str, Any] | None = None,
 ) -> Auditoria:
     """Inserta un registro inmutable en la tabla auditoria."""
     entry = Auditoria(

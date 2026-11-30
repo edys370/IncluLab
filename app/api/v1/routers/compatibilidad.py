@@ -1,6 +1,5 @@
 """Router de compatibilidad laboral determinista 0-100 y descartes (RF-32..RF-35)."""
 
-from typing import List
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
@@ -37,7 +36,7 @@ def calcular_compatibilidad(
 
 @router.get(
     "/{caso_id}",
-    response_model=List[CompatibilidadRankingItem],
+    response_model=list[CompatibilidadRankingItem],
     status_code=status.HTTP_200_OK,
     summary="Obtener ranking de puestos compatibles",
 )

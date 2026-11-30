@@ -39,5 +39,6 @@ __all__ = [
     "Informe",
     "Auditoria",
     "EstadisticaAgregada",
+    "ExportacionCSV",
     "ExportacionCsv",
 ]

@@ -1,6 +1,6 @@
 """Schemas Pydantic de puestos, ajustes razonables y compatibilidad (RF-29..RF-35)."""
 
-from typing import Any, Dict, List, Optional
+from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -10,9 +10,9 @@ class PuestoItem(BaseModel):
     id: UUID
     codigo: str
     nombre: str
-    demandas: Dict[str, Any]
-    condiciones_entorno: Optional[Dict[str, Any]] = None
-    fuente: Optional[str] = None
+    demandas: dict[str, Any]
+    condiciones_entorno: dict[str, Any] | None = None
+    fuente: str | None = None
     estado: str
     version: int
 
@@ -20,9 +20,9 @@ class PuestoItem(BaseModel):
 class PuestoCreateRequest(BaseModel):
     codigo: str
     nombre: str
-    demandas: Dict[str, Any]
-    condiciones_entorno: Optional[Dict[str, Any]] = None
-    fuente: Optional[str] = None
+    demandas: dict[str, Any]
+    condiciones_entorno: dict[str, Any] | None = None
+    fuente: str | None = None
 
 
 class AjusteRazonableItem(BaseModel):
@@ -30,8 +30,8 @@ class AjusteRazonableItem(BaseModel):
     dimension: str
     limitacion: str
     descripcion: str
-    costo_estimado: Optional[str] = None
-    referencia: Optional[str] = None
+    costo_estimado: str | None = None
+    referencia: str | None = None
     activo: bool
 
 
@@ -44,10 +44,10 @@ class CompatibilidadCalcularRequest(BaseModel):
 class CompatibilidadCalcularResponse(BaseModel):
     compatibilidad_id: UUID
     puntaje: int
-    desglose: Dict[str, Any]
-    brechas: List[Dict[str, Any]]
-    ajustes_sugeridos: List[Dict[str, Any]]
-    variables_excluidas: List[str]
+    desglose: dict[str, Any]
+    brechas: list[dict[str, Any]]
+    ajustes_sugeridos: list[dict[str, Any]]
+    variables_excluidas: list[str]
 
 
 class CompatibilidadRankingItem(BaseModel):
@@ -56,10 +56,10 @@ class CompatibilidadRankingItem(BaseModel):
     puesto_nombre: str
     puntaje: int
     con_ajustes: bool
-    desglose: Dict[str, Any]
-    brechas: List[Dict[str, Any]]
-    ajustes_sugeridos: List[Dict[str, Any]]
-    motivo_descarte: Optional[str] = None
+    desglose: dict[str, Any]
+    brechas: list[dict[str, Any]]
+    ajustes_sugeridos: list[dict[str, Any]]
+    motivo_descarte: str | None = None
 
 
 class CompatibilidadDescartarRequest(BaseModel):

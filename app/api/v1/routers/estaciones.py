@@ -1,6 +1,5 @@
 """Router de estaciones Jetson, escenarios, parada de emergencia y mediciones (RF-19..RF-25, RF-43)."""
 
-from typing import List
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
@@ -54,7 +53,7 @@ def heartbeat_estacion(
 
 @router.get(
     "",
-    response_model=List[EstacionItem],
+    response_model=list[EstacionItem],
     status_code=status.HTTP_200_OK,
     summary="Listar estaciones Jetson",
 )

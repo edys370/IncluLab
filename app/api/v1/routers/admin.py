@@ -1,7 +1,6 @@
 """Router de administración: usuarios, auditoría inmutable y exportación CSV (RF-40..RF-44)."""
 
 from datetime import datetime
-from typing import List, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
@@ -22,7 +21,7 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 
 @router.get(
     "/usuarios",
-    response_model=List[UsuarioAdminItem],
+    response_model=list[UsuarioAdminItem],
     status_code=status.HTTP_200_OK,
     summary="Listar usuarios del sistema",
 )
@@ -69,15 +68,15 @@ def actualizar_usuario(
 
 @router.get(
     "/auditoria",
-    response_model=List[AuditoriaItem],
+    response_model=list[AuditoriaItem],
     status_code=status.HTTP_200_OK,
     summary="Consultar bitácora de auditoría inmutable",
 )
 def consultar_auditoria(
-    usuario_id: Optional[UUID] = Query(default=None),
-    entidad: Optional[str] = Query(default=None),
-    desde: Optional[datetime] = Query(default=None),
-    hasta: Optional[datetime] = Query(default=None),
+    usuario_id: UUID | None = Query(default=None),
+    entidad: str | None = Query(default=None),
+    desde: datetime | None = Query(default=None),
+    hasta: datetime | None = Query(default=None),
     current_user=Depends(require_role("admin")),
     db=Depends(get_db),
 ):

@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import Index
@@ -15,14 +15,13 @@ from app.models.types import (
     jsonb_col,
     text_col,
     ts_col,
-    ts_now,
     uuid_col,
     uuid_pk,
 )
 
 
 def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class PerfilFuncional(SQLModel, table=True):
@@ -38,14 +37,14 @@ class PerfilFuncional(SQLModel, table=True):
     caso_id: UUID = Field(sa_column=uuid_col(foreign_key="caso.id"))
     version: int = Field(default=1, sa_column=int_col(default=1))
     dimensiones: dict[str, Any] = Field(sa_column=jsonb_col())
-    texto_borrador: Optional[str] = Field(
+    texto_borrador: str | None = Field(
         default=None, sa_column=text_col(nullable=True)
     )
     aprobado: bool = Field(default=False, sa_column=bool_col(default=False))
-    aprobado_por: Optional[UUID] = Field(
+    aprobado_por: UUID | None = Field(
         default=None,
         sa_column=uuid_col(nullable=True, foreign_key="usuario.id"),
     )
-    aprobado_en: Optional[datetime] = Field(
+    aprobado_en: datetime | None = Field(
         default=None, sa_column=ts_col(nullable=True)
     )

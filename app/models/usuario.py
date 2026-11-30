@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import Index, text
@@ -14,7 +13,7 @@ from app.models.types import bool_col, int_col, str_col, ts_col, ts_now, uuid_co
 
 
 def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Usuario(SQLModel, table=True):
@@ -37,11 +36,11 @@ class Usuario(SQLModel, table=True):
     password_hash: str = Field(sa_column=str_col(255))
     rol: RolUsuario = Field(sa_column=str_col(20))
     activo: bool = Field(default=True, sa_column=bool_col(default=True))
-    two_factor_secret: Optional[str] = Field(
+    two_factor_secret: str | None = Field(
         default=None, sa_column=str_col(255, nullable=True)
     )
     intentos_fallidos: int = Field(default=0, sa_column=int_col(default=0))
-    bloqueado_hasta: Optional[datetime] = Field(
+    bloqueado_hasta: datetime | None = Field(
         default=None, sa_column=ts_col(nullable=True)
     )
     created_at: datetime = Field(default_factory=_utcnow, sa_column=ts_now())

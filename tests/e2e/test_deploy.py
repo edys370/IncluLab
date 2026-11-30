@@ -13,7 +13,7 @@ En CI se ejecutan contra el docker-compose.yml real; en local requieren los serv
 
 import subprocess
 import time
-import json
+
 import pytest
 import requests
 
@@ -128,10 +128,8 @@ class TestDockerComposeDown:
         time.sleep(3)
         result_check = _run_docker_compose(["ps", "-q"])
         # Después de down, puede que no haya output o esté vacío
-        if result_check.stdout.strip():
-            containers = result_check.stdout.strip().split("\n")
-            non_empty = [c for c in containers if c]
-            # Es posible que queden algunos networks, pero no debería haber error
+        # Es posible que queden algunos networks, pero no debería haber error
+        assert result_check.returncode == 0
 
 
 @pytest.mark.integration

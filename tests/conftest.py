@@ -4,14 +4,13 @@
 # crean conftest.py local en su subdirectorio.
 
 import os
+from collections.abc import Callable, Generator
+
 import pytest
-from sqlalchemy import create_engine, event
-from sqlalchemy.orm import sessionmaker, Session
-from sqlalchemy.pool import StaticPool
 from fastapi.testclient import TestClient
-from typing import Generator, Callable
-from uuid import uuid4
-from datetime import datetime, timedelta
+from sqlalchemy import create_engine, event
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import StaticPool
 
 # Configuración de base de datos para tests
 # Por defecto usa SQLite en memoria para tests unitarios rápidos
@@ -75,8 +74,8 @@ def client(session: Session) -> Generator[TestClient, None, None]:
     TestClient FastAPI con dependency override de get_db.
     Importa la app dinámicamente para evitar importaciones circulares.
     """
-    from app.main import app
     from app.db.session import get_db
+    from app.main import app
 
     def override_get_db():
         try:
@@ -118,15 +117,15 @@ def seeded_db(session: Session):
     Base con seed: 3 usuarios (especialista, coordinador, admin 2FA) y datos mínimos.
     Crea datos de prueba usando los modelos reales (importados dinámicamente).
     """
-    from app.models.usuario import Usuario, Sesion
-    from app.models.caso import Caso, CasoHistorial, Consentimiento
-    from app.models.ficha import FichaFuncional, FactorEntorno, InteresLaboral
-    from app.models.entrevista import Entrevista, EntrevistaTurno, PreguntaBanco
-    from app.models.estacion import Escenario, EstacionJetson, EstacionEjecucion
-    from app.models.perfil import PerfilFuncional
-    from app.models.puesto import Puesto, AjusteRazonable, Compatibilidad
-    from app.models.informe import Informe, Auditoria, EstadisticaAgregada, ExportacionCSV
     from app.core.security import get_password_hash
+    from app.models.caso import Caso, CasoHistorial, Consentimiento
+    from app.models.entrevista import Entrevista, EntrevistaTurno, PreguntaBanco
+    from app.models.estacion import Escenario, EstacionEjecucion, EstacionJetson
+    from app.models.ficha import FactorEntorno, FichaFuncional, InteresLaboral
+    from app.models.informe import Auditoria, EstadisticaAgregada, ExportacionCSV, Informe
+    from app.models.perfil import PerfilFuncional
+    from app.models.puesto import AjusteRazonable, Compatibilidad, Puesto
+    from app.models.usuario import Sesion, Usuario
 
     # Limpiar tablas en orden inverso de dependencias
     for model in [

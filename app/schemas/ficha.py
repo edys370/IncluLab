@@ -1,7 +1,7 @@
 """Schemas Pydantic de ficha funcional CIF y búsqueda (RF-06..RF-11)."""
 
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -10,30 +10,30 @@ from pydantic import BaseModel
 class FactorEntornoSchema(BaseModel):
     codigo: str
     tipo: str
-    descripcion: Optional[str] = None
+    descripcion: str | None = None
 
 
 class InteresLaboralSchema(BaseModel):
     tipo: str
     contenido: str
-    transcript: Optional[str] = None
+    transcript: str | None = None
 
 
 class FichaResponse(BaseModel):
     ficha_id: UUID
     caso_id: UUID
     version: int
-    datos: Dict[str, Any]
-    factores_entorno: List[FactorEntornoSchema] = []
-    intereses: List[InteresLaboralSchema] = []
+    datos: dict[str, Any]
+    factores_entorno: list[FactorEntornoSchema] = []
+    intereses: list[InteresLaboralSchema] = []
     created_by: UUID
     created_at: datetime
 
 
 class FichaUpdateRequest(BaseModel):
-    datos: Dict[str, Any]
-    factores_entorno: List[FactorEntornoSchema] = []
-    intereses: List[InteresLaboralSchema] = []
+    datos: dict[str, Any]
+    factores_entorno: list[FactorEntornoSchema] = []
+    intereses: list[InteresLaboralSchema] = []
 
 
 class FichaVersionItem(BaseModel):
@@ -41,7 +41,7 @@ class FichaVersionItem(BaseModel):
     version: int
     created_by: UUID
     created_at: datetime
-    datos: Dict[str, Any]
+    datos: dict[str, Any]
 
 
 class CifBuscarItem(BaseModel):

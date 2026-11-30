@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 from app.ia.whisper_client import FasterWhisperClient, TranscriptResult, WhisperError
 
 
 def transcribir_audio(
     audio_path: str,
-    client: Optional[FasterWhisperClient] = None,
+    client: FasterWhisperClient | None = None,
 ) -> TranscriptResult:
     """Transcribe un archivo de audio local devolviendo marcas de tiempo."""
     whisper = client or FasterWhisperClient()

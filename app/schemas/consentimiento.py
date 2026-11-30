@@ -1,7 +1,6 @@
 """Schemas Pydantic de consentimiento informado (RF-03, RF-04)."""
 
 from datetime import datetime
-from typing import Dict, Optional
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -9,9 +8,9 @@ from pydantic import BaseModel
 
 class ConsentimientoCreate(BaseModel):
     version: str
-    alcance: Dict[str, bool]
+    alcance: dict[str, bool]
     aceptado_por: str
-    tipo_documento: Optional[str] = None
+    tipo_documento: str | None = None
 
 
 class ConsentimientoCreateResponse(BaseModel):

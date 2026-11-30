@@ -1,6 +1,5 @@
 """Router de catálogo de puestos, demandas y biblioteca de ajustes razonables (RF-29..RF-31)."""
 
-from typing import List, Optional
 
 from fastapi import APIRouter, Depends, Query, status
 
@@ -17,13 +16,13 @@ router = APIRouter(tags=["puestos"])
 
 @router.get(
     "/puestos",
-    response_model=List[PuestoItem],
+    response_model=list[PuestoItem],
     status_code=status.HTTP_200_OK,
     summary="Listar catálogo de puestos",
 )
 def listar_puestos(
-    estado: Optional[str] = Query(default=None),
-    dimension: Optional[str] = Query(default=None),
+    estado: str | None = Query(default=None),
+    dimension: str | None = Query(default=None),
     current_user=Depends(require_role("especialista", "coordinador", "admin")),
     db=Depends(get_db),
 ):
@@ -48,13 +47,13 @@ def crear_puesto(
 
 @router.get(
     "/ajustes",
-    response_model=List[AjusteRazonableItem],
+    response_model=list[AjusteRazonableItem],
     status_code=status.HTTP_200_OK,
     summary="Listar ajustes razonables",
 )
 def listar_ajustes(
-    dimension: Optional[str] = Query(default=None),
-    limitacion: Optional[str] = Query(default=None),
+    dimension: str | None = Query(default=None),
+    limitacion: str | None = Query(default=None),
     current_user=Depends(require_role("especialista", "coordinador", "admin")),
     db=Depends(get_db),
 ):

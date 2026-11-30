@@ -1,7 +1,6 @@
 """Schemas Pydantic de entrevista simulada adaptativa (RF-12..RF-18)."""
 
 from datetime import datetime
-from typing import Optional
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -20,24 +19,24 @@ class PreguntaItem(BaseModel):
 class EntrevistaIniciarResponse(BaseModel):
     entrevista_id: UUID
     modalidad: str
-    primera_pregunta: Optional[PreguntaItem] = None
+    primera_pregunta: PreguntaItem | None = None
     iniciada_en: datetime
 
 
 class TurnoCreateRequest(BaseModel):
     pregunta_id: UUID
-    respuesta_texto: Optional[str] = None
-    respuesta_audio_path: Optional[str] = None
+    respuesta_texto: str | None = None
+    respuesta_audio_path: str | None = None
     timestamp_inicio: datetime
-    timestamp_fin: Optional[datetime] = None
+    timestamp_fin: datetime | None = None
 
 
 class TurnoCreateResponse(BaseModel):
     turno_id: UUID
-    transcript: Optional[str] = None
-    resumen: Optional[str] = None
-    cita: Optional[str] = None
-    siguiente_pregunta: Optional[PreguntaItem] = None
+    transcript: str | None = None
+    resumen: str | None = None
+    cita: str | None = None
+    siguiente_pregunta: PreguntaItem | None = None
 
 
 class EntrevistaEstadoResponse(BaseModel):
@@ -58,8 +57,8 @@ class AyudaResponse(BaseModel):
 class TranscripcionTurnoItem(BaseModel):
     turno_id: UUID
     pregunta_id: UUID
-    transcript: Optional[str] = None
+    transcript: str | None = None
     timestamp_inicio: datetime
-    timestamp_fin: Optional[datetime] = None
-    cita: Optional[str] = None
-    resumen: Optional[str] = None
+    timestamp_fin: datetime | None = None
+    cita: str | None = None
+    resumen: str | None = None

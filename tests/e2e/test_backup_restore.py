@@ -13,12 +13,12 @@ NOTA: Estas pruebas requieren:
 - Variables de entorno: GPG_PASSPHRASE (o archivo /run/secrets/gpg_passphrase)
 """
 
-import subprocess
-import time
 import hashlib
 import os
+import subprocess
 import tempfile
-import datetime
+import time
+
 import pytest
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

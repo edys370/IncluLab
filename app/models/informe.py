@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import Index
@@ -23,7 +23,7 @@ from app.models.types import (
 
 
 def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Informe(SQLModel, table=True):
@@ -42,17 +42,17 @@ class Informe(SQLModel, table=True):
         default=EstadoInforme.BORRADOR,
         sa_column=str_col(20),
     )
-    contenido_html: Optional[str] = Field(
+    contenido_html: str | None = Field(
         default=None, sa_column=text_col(nullable=True)
     )
-    pdf_path: Optional[str] = Field(
+    pdf_path: str | None = Field(
         default=None, sa_column=str_col(500, nullable=True)
     )
-    aprobado_por: Optional[UUID] = Field(
+    aprobado_por: UUID | None = Field(
         default=None,
         sa_column=uuid_col(nullable=True, foreign_key="usuario.id"),
     )
-    aprobado_en: Optional[datetime] = Field(
+    aprobado_en: datetime | None = Field(
         default=None, sa_column=ts_col(nullable=True)
     )
 
@@ -73,7 +73,7 @@ class Auditoria(SQLModel, table=True):
     accion: str = Field(sa_column=str_col(50))
     entidad: str = Field(sa_column=str_col(50))
     entidad_id: UUID = Field(sa_column=uuid_col())
-    detalle: Optional[dict[str, Any]] = Field(
+    detalle: dict[str, Any] | None = Field(
         default=None, sa_column=jsonb_col(nullable=True)
     )
     timestamp: datetime = Field(default_factory=_utcnow, sa_column=ts_now())
