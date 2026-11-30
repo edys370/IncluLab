@@ -168,3 +168,52 @@ def test_gitignore_excludes_secrets_and_backup() -> None:
     lines = {line.strip() for line in gitignore.splitlines()}
     assert "secrets/" in lines
     assert "backup/" in lines
+
+
+def test_ci_build_matrix_y_dockerfiles_explicitos() -> None:
+    """Valida que el job build en ci.yml use matrix con Dockerfile.api/web y load válido."""
+    ci_path = REPO_ROOT / ".github/workflows/ci.yml"
+    assert ci_path.is_file(), f"No existe {ci_path}"
+    with ci_path.open("r", encoding="utf-8") as fh:
+        ci_data = yaml.safe_load(fh)
+    assert isinstance(ci_data, dict)
+
+    build_job = ci_data["jobs"]["build"]
+    steps = build_job.get("steps", [])
+    build_steps = [
+        step
+        for step in steps
+        if isinstance(step, dict)
+        and str(step.get("uses", "")).startswith("docker/build-push-action")
+    ]
+    assert build_steps, "El job build debe incluir al menos un paso docker/build-push-action"
+
+    for step in build_steps:
+        with_cfg = step.get("with", {}) or {}
+        assert with_cfg.get("context") == ".", (
+            "Todo paso docker/build-push-action debe definir context: ."
+        )
+        platforms = str(with_cfg.get("platforms", ""))
+        load_enabled = with_cfg.get("load") is True or str(with_cfg.get("load")).lower() == "true"
+        assert not (load_enabled and "," in platforms), (
+            "docker/build-push-action no puede combinar load: true con múltiples plataformas"
+        )
+
+    matrix_include = (
+        build_job.get("strategy", {}).get("matrix", {}).get("include", []) or []
+    )
+    if matrix_include:
+        dockerfiles = {
+            entry.get("dockerfile") for entry in matrix_include if isinstance(entry, dict)
+        }
+        assert {"Dockerfile.api", "Dockerfile.web"}.issubset(dockerfiles)
+        assert any(
+            str((step.get("with", {}) or {}).get("file", "")) == "${{ matrix.dockerfile }}"
+            for step in build_steps
+        )
+    else:
+        files = {
+            (step.get("with", {}) or {}).get("file") for step in build_steps
+        }
+        assert {"Dockerfile.api", "Dockerfile.web"}.issubset(files)
+
