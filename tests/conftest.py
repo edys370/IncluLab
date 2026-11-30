@@ -8,7 +8,7 @@ from collections.abc import Callable, Generator
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -57,7 +57,11 @@ def session(engine) -> Generator[Session, None, None]:
     """
     connection = engine.connect()
     transaction = connection.begin()
-    session_local = sessionmaker(bind=connection, expire_on_commit=False)
+    session_local = sessionmaker(
+        bind=connection,
+        expire_on_commit=False,
+        join_transaction_mode="create_savepoint",
+    )
     session = session_local()
 
     try:
@@ -254,17 +258,24 @@ def seeded_db(session: Session):
     }
 
     # Cleanup final
-    for model in [
-        ExportacionCSV, EstadisticaAgregada, Auditoria, Informe,
-        Compatibilidad, AjusteRazonable, Puesto,
-        PerfilFuncional,
-        EstacionEjecucion, EstacionJetson, Escenario,
-        EntrevistaTurno, Entrevista, PreguntaBanco,
-        InteresLaboral, FactorEntorno, FichaFuncional,
-        Consentimiento, CasoHistorial, Caso,
-        Sesion, Usuario,
-    ]:
-        session.query(model).delete()
+    is_postgres = session.bind is not None and session.bind.dialect.name == "postgresql"
+    if is_postgres:
+        session.execute(text("ALTER TABLE auditoria DISABLE TRIGGER USER"))
+    try:
+        for model in [
+            ExportacionCSV, EstadisticaAgregada, Auditoria, Informe,
+            Compatibilidad, AjusteRazonable, Puesto,
+            PerfilFuncional,
+            EstacionEjecucion, EstacionJetson, Escenario,
+            EntrevistaTurno, Entrevista, PreguntaBanco,
+            InteresLaboral, FactorEntorno, FichaFuncional,
+            Consentimiento, CasoHistorial, Caso,
+            Sesion, Usuario,
+        ]:
+            session.query(model).delete()
+    finally:
+        if is_postgres:
+            session.execute(text("ALTER TABLE auditoria ENABLE TRIGGER USER"))
     session.commit()
 
 
