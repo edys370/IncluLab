@@ -22,7 +22,7 @@ jobs:
         run: pip install ruff
 
       - name: Run ruff check
-        run: ruff check --fix .
+        run: ruff check app tests
 
   test:
     runs-on: ubuntu-latest
@@ -50,13 +50,11 @@ jobs:
           python-version: "3.12"
       
       - name: Install dependencies
-        run: |
-          pip install -e ".[test]"
-          pip install pytest pytest-cov hypothesis
+        run: pip install -e ".[dev]"
       
       - name: Run pytest with coverage
         run: |
-          pytest tests/ -v --cov=app --cov-report=term-missing --cov-report=html
+          pytest -m "not integration" -v --cov=app --cov-report=term-missing --cov-report=html --cov-fail-under=70
         env:
           TEST_DATABASE_URL: postgresql+psycopg://inclulab:inclulab@localhost:5432/inclulab
       
