@@ -1,11 +1,10 @@
 """Router de gestión de casos, máquina de estados y consentimiento (RF-01..RF-05)."""
 
-from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.core.deps import get_current_user, get_db, require_role
+from app.core.deps import get_db, require_role
 from app.schemas.caso import (
     CasoCreate,
     CasoCreateResponse,
@@ -33,8 +32,8 @@ router = APIRouter(prefix="/casos", tags=["casos"])
     summary="Listar casos",
 )
 def listar_casos(
-    estado: Optional[str] = Query(default=None),
-    especialista_id: Optional[UUID] = Query(default=None),
+    estado: str | None = Query(default=None),
+    especialista_id: UUID | None = Query(default=None),
     page: int = Query(default=1, ge=1),
     size: int = Query(default=20, ge=1, le=100),
     current_user=Depends(require_role("especialista", "coordinador", "admin")),

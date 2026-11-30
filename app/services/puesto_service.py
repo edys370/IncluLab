@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 from sqlmodel import Session, select
 
 from app.core.errors import InclulabError
@@ -20,8 +18,8 @@ def _enum_str(val) -> str:
 
 def listar_puestos(
     db: Session,
-    estado: Optional[str] = None,
-    dimension: Optional[str] = None,
+    estado: str | None = None,
+    dimension: str | None = None,
 ) -> list[PuestoItem]:
     """Lista puestos del catálogo con filtro opcional por estado o dimensión."""
     stmt = select(Puesto)
@@ -99,8 +97,8 @@ def crear_puesto(
 
 def listar_ajustes(
     db: Session,
-    dimension: Optional[str] = None,
-    limitacion: Optional[str] = None,
+    dimension: str | None = None,
+    limitacion: str | None = None,
 ) -> list[AjusteRazonableItem]:
     """Lista ajustes razonables JAN filtrables por dimensión y limitación (RF-31)."""
     stmt = select(AjusteRazonable).where(AjusteRazonable.activo.is_(True))

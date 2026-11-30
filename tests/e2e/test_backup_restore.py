@@ -13,15 +13,15 @@ NOTA: Estas pruebas requieren:
 - Variables de entorno: GPG_PASSPHRASE (o archivo /run/secrets/gpg_passphrase)
 """
 
-import subprocess
-import time
 import hashlib
 import os
+import subprocess
 import tempfile
-import datetime
+import time
+
 import pytest
 
-BASE_DIR = "/Users/edissonmorocho/wt-tdd"
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BACKUP_DIR = f"{BASE_DIR}/backup"
 
 
@@ -244,7 +244,7 @@ class TestAuditImmutability:
             session.commit()
 
             # Intentar UPDATE - debe fallar por falta de permisos
-            with pytest.raises(Exception):
+            with pytest.raises(Exception):  # noqa: B017
                 session.execute(
                     text("UPDATE auditoria SET accion = 'modified' WHERE id = :id"),
                     {"id": str(auditoria.id)}

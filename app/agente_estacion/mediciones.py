@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import httpx
 
@@ -19,15 +19,15 @@ class MedicionesPayload:
     fps_promedio: float
     frames_procesados: int
     duracion_real_seg: float
-    rango_movimiento_grados: Dict[str, float] = field(default_factory=dict)
-    estabilidad_postural: Optional[float] = None
-    eventos_audio: List[Dict[str, Any]] = field(default_factory=list)
+    rango_movimiento_grados: dict[str, float] = field(default_factory=dict)
+    estabilidad_postural: float | None = None
+    eventos_audio: list[dict[str, Any]] = field(default_factory=list)
     modo_manual: bool = False
     registrado_en: str = field(
-        default_factory=lambda: datetime.now(timezone.utc).isoformat()
+        default_factory=lambda: datetime.now(UTC).isoformat()
     )
 
-    def to_request_body(self) -> Dict[str, Any]:
+    def to_request_body(self) -> dict[str, Any]:
         """Serializa al contrato POST /api/v1/estaciones/{estacion_id}/mediciones."""
         data = asdict(self)
         ejecucion_id = data.pop("ejecucion_id")
@@ -44,7 +44,7 @@ class MedicionesClient:
         self,
         api_base_url: str,
         *,
-        token: Optional[str] = None,
+        token: str | None = None,
         verify_tls: bool | str = True,
         fallback_dir: str = "/tmp/inclulab_mediciones_pendientes",
         timeout_sec: float = 5.0,
@@ -75,7 +75,7 @@ class MedicionesClient:
             self._guardar_respaldo_local(estacion_id, body)
             return False
 
-    def _guardar_respaldo_local(self, estacion_id: str, body: Dict[str, Any]) -> Path:
+    def _guardar_respaldo_local(self, estacion_id: str, body: dict[str, Any]) -> Path:
         self.fallback_dir.mkdir(parents=True, exist_ok=True)
         target = self.fallback_dir / f"{estacion_id}_{body['ejecucion_id']}.json"
         target.write_text(json.dumps(body, ensure_ascii=False, indent=2), encoding="utf-8")

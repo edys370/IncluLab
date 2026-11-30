@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, List, Optional
+from typing import Any
 
 
 class WhisperError(RuntimeError):
@@ -26,7 +26,7 @@ class TranscriptResult:
     """Resultado completo de transcripción STT local."""
 
     text: str
-    segments: List[TranscriptSegment] = field(default_factory=list)
+    segments: list[TranscriptSegment] = field(default_factory=list)
     language: str = "es"
     model_size: str = "medium"
     duration_sec: float = 0.0
@@ -37,9 +37,9 @@ class FasterWhisperClient:
 
     def __init__(
         self,
-        model_size: Optional[str] = None,
-        device: Optional[str] = None,
-        compute_type: Optional[str] = None,
+        model_size: str | None = None,
+        device: str | None = None,
+        compute_type: str | None = None,
     ) -> None:
         self.model_size = model_size or os.getenv("WHISPER_MODEL_SIZE", "medium")
         self.device = device or os.getenv("WHISPER_DEVICE", "auto")
@@ -83,8 +83,8 @@ class FasterWhisperClient:
             word_timestamps=True,
         )
 
-        segments: List[TranscriptSegment] = []
-        texts: List[str] = []
+        segments: list[TranscriptSegment] = []
+        texts: list[str] = []
         for seg in raw_segments:
             clean_text = (seg.text or "").strip()
             if clean_text:

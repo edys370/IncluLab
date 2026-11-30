@@ -1,6 +1,6 @@
 """Tests de integración API del flujo completo M2..M9 y RBAC (RF-06..RF-44, RNF-08)."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 def test_flujo_completo_m2_a_m9(client, seeded_db, auth_headers) -> None:
@@ -49,7 +49,7 @@ def test_flujo_completo_m2_a_m9(client, seeded_db, auth_headers) -> None:
         json={
             "pregunta_id": primera_q_id,
             "respuesta_texto": "Me gusta organizar documentos en carpetas.",
-            "timestamp_inicio": datetime.now(timezone.utc).isoformat(),
+            "timestamp_inicio": datetime.now(UTC).isoformat(),
         },
         headers=headers_esp,
     )

@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, List
+from typing import Any
 
 PROMPT_VERSION = "1.0.0"
 
 
 def build_perfil_borrador_prompt(
     *,
-    dimensiones_con_trazabilidad: Dict[str, Any],
-    factores_entorno: List[Dict[str, str]],
-    intereses: List[Dict[str, str]],
+    dimensiones_con_trazabilidad: dict[str, Any],
+    factores_entorno: list[dict[str, str]],
+    intereses: list[dict[str, str]],
 ) -> str:
     """Genera prompt para redactar borrador claro y trazable sin sesgos (RNF-09, RNF-20)."""
     return (

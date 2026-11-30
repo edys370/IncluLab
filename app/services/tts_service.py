@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 from app.ia.piper_client import PiperTTSClient, TTSResult
 
 
 def sintetizar_texto(
     texto: str,
-    client: Optional[PiperTTSClient] = None,
+    client: PiperTTSClient | None = None,
 ) -> TTSResult:
     """Sintetiza voz localmente con Piper; si falla, retorna solo texto visible."""
     piper = client or PiperTTSClient()

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
@@ -21,7 +19,7 @@ def uuid_pk() -> Column:
 
 def uuid_col(
     nullable: bool = False,
-    foreign_key: Optional[str] = None,
+    foreign_key: str | None = None,
     unique: bool = False,
 ) -> Column:
     """Columna UUID (FK o genérica)."""
@@ -57,7 +55,7 @@ def bool_col(default: bool = True, nullable: bool = False) -> Column:
     )
 
 
-def int_col(default: Optional[int] = None, nullable: bool = False) -> Column:
+def int_col(default: int | None = None, nullable: bool = False) -> Column:
     kwargs = {"nullable": nullable}
     if default is not None:
         kwargs["server_default"] = text(str(default))

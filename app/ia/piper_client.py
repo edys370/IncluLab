@@ -7,7 +7,6 @@ import subprocess
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
 
 
 class PiperError(RuntimeError):
@@ -18,7 +17,7 @@ class PiperError(RuntimeError):
 class TTSResult:
     """Resultado de síntesis TTS: siempre incluye el texto visible además del audio."""
 
-    audio_path: Optional[str]
+    audio_path: str | None
     texto_visible: str
     modelo: str
     generado: bool
@@ -29,9 +28,9 @@ class PiperTTSClient:
 
     def __init__(
         self,
-        piper_bin: Optional[str] = None,
-        model_path: Optional[str] = None,
-        output_dir: Optional[str] = None,
+        piper_bin: str | None = None,
+        model_path: str | None = None,
+        output_dir: str | None = None,
     ) -> None:
         self.piper_bin = piper_bin or os.getenv("PIPER_BIN", "piper")
         self.model_path = model_path or os.getenv(
@@ -45,7 +44,7 @@ class PiperTTSClient:
         self,
         texto: str,
         *,
-        output_filename: Optional[str] = None,
+        output_filename: str | None = None,
         fallback_solo_texto: bool = True,
     ) -> TTSResult:
         """Sintetiza audio WAV local con Piper; si falla y fallback está activo, retorna solo texto visible."""

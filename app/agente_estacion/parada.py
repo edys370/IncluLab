@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import contextlib
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable, List, Optional
 
 import httpx
 
@@ -17,7 +18,7 @@ class ParadaResultado:
     detenida: bool
     latencia_ms: float
     notificado_api: bool
-    ejecucion_id: Optional[str] = None
+    ejecucion_id: str | None = None
 
 
 class ParadaEmergenciaController:
@@ -25,16 +26,16 @@ class ParadaEmergenciaController:
 
     def __init__(
         self,
-        api_base_url: Optional[str] = None,
+        api_base_url: str | None = None,
         *,
-        token: Optional[str] = None,
+        token: str | None = None,
         verify_tls: bool | str = True,
     ) -> None:
         self.api_base_url = api_base_url.rstrip("/") if api_base_url else None
         self.token = token
         self.verify_tls = verify_tls
         self._stop_event = threading.Event()
-        self._callbacks: List[Callable[[], None]] = []
+        self._callbacks: list[Callable[[], None]] = []
 
     @property
     def detenida(self) -> bool:
@@ -49,19 +50,17 @@ class ParadaEmergenciaController:
         """Registra un callback de liberación de hardware (cámara/mic)."""
         self._callbacks.append(callback)
 
-    def activar_parada(self, estacion_id: Optional[str] = None) -> ParadaResultado:
+    def activar_parada(self, estacion_id: str | None = None) -> ParadaResultado:
         """Activa la parada inmediata (<1s), ejecuta cleanups y notifica al backend."""
         start = time.perf_counter()
         self._stop_event.set()
 
         for cb in self._callbacks:
-            try:
+            with contextlib.suppress(Exception):
                 cb()
-            except Exception:  # noqa: BLE001
-                pass
 
         notificado = False
-        ejecucion_id: Optional[str] = None
+        ejecucion_id: str | None = None
         if self.api_base_url and estacion_id:
             headers = {"Content-Type": "application/json"}
             if self.token:

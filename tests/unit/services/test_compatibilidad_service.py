@@ -72,7 +72,7 @@ def test_compatibilidad_bloquea_perfil_no_aprobado(session, seeded_db) -> None:
     )
     try:
         compatibilidad_service.calcular(db=session, payload=req, usuario=usuario)
-        assert False, "Debió rechazar perfil no aprobado"
+        raise AssertionError("Debió rechazar perfil no aprobado")
     except InclulabError as exc:
         assert exc.status_code == 403
         assert exc.code == "perfil_no_aprobado"

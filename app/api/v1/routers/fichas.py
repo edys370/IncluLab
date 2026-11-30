@@ -1,6 +1,5 @@
 """Router de ficha funcional CIF, versionado y búsqueda en español (RF-06..RF-11)."""
 
-from typing import List
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
@@ -52,7 +51,7 @@ def actualizar_ficha(
 
 @router.get(
     "/fichas/{caso_id}/versiones",
-    response_model=List[FichaVersionItem],
+    response_model=list[FichaVersionItem],
     status_code=status.HTTP_200_OK,
     summary="Listar historial de versiones de la ficha",
 )
@@ -69,7 +68,7 @@ def listar_versiones(
 
 @router.get(
     "/cif/buscar",
-    response_model=List[CifBuscarItem],
+    response_model=list[CifBuscarItem],
     status_code=status.HTTP_200_OK,
     summary="Buscar códigos CIF en español",
 )

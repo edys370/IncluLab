@@ -1,6 +1,6 @@
 """Excepciones personalizadas y mapeo a códigos HTTP."""
 
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
@@ -14,7 +14,7 @@ class InclulabError(Exception):
         code: str,
         message: str,
         status_code: int = 400,
-        detail: Optional[Any] = None,
+        detail: Any | None = None,
     ):
         self.code = code
         self.message = message

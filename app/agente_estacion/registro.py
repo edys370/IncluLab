@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
 
 import httpx
 
@@ -28,7 +27,7 @@ class RegistroEstacionClient:
         self,
         api_base_url: str,
         *,
-        token: Optional[str] = None,
+        token: str | None = None,
         verify_tls: bool | str = True,
         timeout_sec: float = 5.0,
     ) -> None:

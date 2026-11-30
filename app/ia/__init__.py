@@ -2,7 +2,12 @@
 
 from app.ia.ollama_client import OllamaClient, OllamaError, OllamaResponse, OllamaTimeoutError
 from app.ia.piper_client import PiperError, PiperTTSClient, TTSResult
-from app.ia.whisper_client import FasterWhisperClient, TranscriptResult, TranscriptSegment, WhisperError
+from app.ia.whisper_client import (
+    FasterWhisperClient,
+    TranscriptResult,
+    TranscriptSegment,
+    WhisperError,
+)
 
 __all__ = [
     "FasterWhisperClient",

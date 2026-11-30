@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any
 
 from app.agente_estacion.mediciones import MedicionesPayload
 from app.agente_estacion.parada import ParadaEmergenciaController
@@ -20,8 +20,8 @@ class EscenarioConfig:
     escenario_id: str
     duracion_seg: int
     consentimiento_video: bool = False
-    instrucciones: Dict[str, Any] = field(default_factory=dict)
-    reglas_seguridad: Dict[str, Any] = field(default_factory=dict)
+    instrucciones: dict[str, Any] = field(default_factory=dict)
+    reglas_seguridad: dict[str, Any] = field(default_factory=dict)
     camera_index: int = 0
     video_output_dir: str = "/tmp/inclulab_videos"
 
@@ -33,7 +33,7 @@ class EscenarioResultado:
     ejecucion_id: str
     estado: str
     mediciones: MedicionesPayload
-    video_path: Optional[str] = None
+    video_path: str | None = None
 
 
 class EscenarioRunner:
@@ -58,7 +58,7 @@ class EscenarioRunner:
             return self._ejecutar_modo_manual_sin_hardware(config)
 
         writer = None
-        video_path: Optional[str] = None
+        video_path: str | None = None
         if config.consentimiento_video:
             out_dir = Path(config.video_output_dir)
             out_dir.mkdir(parents=True, exist_ok=True)

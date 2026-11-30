@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import Index, text
@@ -14,7 +14,7 @@ from app.models.types import jsonb_col, str_col, ts_col, ts_now, uuid_col, uuid_
 
 
 def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Caso(SQLModel, table=True):
@@ -34,7 +34,7 @@ class Caso(SQLModel, table=True):
         default=EstadoCaso.REGISTRADO,
         sa_column=str_col(30),
     )
-    especialista_id: Optional[UUID] = Field(
+    especialista_id: UUID | None = Field(
         default=None,
         sa_column=uuid_col(nullable=True, foreign_key="usuario.id"),
     )
@@ -53,13 +53,13 @@ class CasoHistorial(SQLModel, table=True):
 
     id: UUID = Field(default_factory=uuid4, sa_column=uuid_pk())
     caso_id: UUID = Field(sa_column=uuid_col(foreign_key="caso.id"))
-    estado_origen: Optional[EstadoCaso] = Field(
+    estado_origen: EstadoCaso | None = Field(
         default=None, sa_column=str_col(30, nullable=True)
     )
     estado_destino: EstadoCaso = Field(sa_column=str_col(30))
     usuario_id: UUID = Field(sa_column=uuid_col(foreign_key="usuario.id"))
     timestamp: datetime = Field(default_factory=_utcnow, sa_column=ts_now())
-    detalle: Optional[dict[str, Any]] = Field(
+    detalle: dict[str, Any] | None = Field(
         default=None, sa_column=jsonb_col(nullable=True)
     )
 
@@ -85,9 +85,9 @@ class Consentimiento(SQLModel, table=True):
     alcance: dict[str, Any] = Field(sa_column=jsonb_col())
     aceptado_por: AceptadoPor = Field(sa_column=str_col(20))
     aceptado_en: datetime = Field(default_factory=_utcnow, sa_column=ts_now())
-    revocado_en: Optional[datetime] = Field(
+    revocado_en: datetime | None = Field(
         default=None, sa_column=ts_col(nullable=True)
     )
-    tipo_documento: Optional[TipoDocumentoConsentimiento] = Field(
+    tipo_documento: TipoDocumentoConsentimiento | None = Field(
         default=None, sa_column=str_col(30, nullable=True)
     )

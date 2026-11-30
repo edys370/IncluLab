@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import Index
@@ -23,7 +23,7 @@ from app.models.types import (
 
 
 def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Escenario(SQLModel, table=True):
@@ -44,7 +44,7 @@ class Escenario(SQLModel, table=True):
     instrucciones: dict[str, Any] = Field(sa_column=jsonb_col())
     duracion_seg: int = Field(sa_column=int_col())
     mediciones: dict[str, Any] = Field(sa_column=jsonb_col())
-    reglas_seguridad: Optional[dict[str, Any]] = Field(
+    reglas_seguridad: dict[str, Any] | None = Field(
         default=None, sa_column=jsonb_col(nullable=True)
     )
     version: int = Field(default=1, sa_column=int_col(default=1))
@@ -67,10 +67,10 @@ class EstacionJetson(SQLModel, table=True):
         default=EstadoEstacion.OFFLINE,
         sa_column=str_col(20),
     )
-    ultimo_heartbeat: Optional[datetime] = Field(
+    ultimo_heartbeat: datetime | None = Field(
         default=None, sa_column=ts_col(nullable=True)
     )
-    version_agente: Optional[str] = Field(
+    version_agente: str | None = Field(
         default=None, sa_column=str_col(30, nullable=True)
     )
 
@@ -95,13 +95,13 @@ class EstacionEjecucion(SQLModel, table=True):
     consentimiento_video: bool = Field(
         default=False, sa_column=bool_col(default=False)
     )
-    video_path: Optional[str] = Field(
+    video_path: str | None = Field(
         default=None, sa_column=str_col(500, nullable=True)
     )
-    mediciones: Optional[dict[str, Any]] = Field(
+    mediciones: dict[str, Any] | None = Field(
         default=None, sa_column=jsonb_col(nullable=True)
     )
     iniciada_en: datetime = Field(default_factory=_utcnow, sa_column=ts_now())
-    terminada_en: Optional[datetime] = Field(
+    terminada_en: datetime | None = Field(
         default=None, sa_column=ts_col(nullable=True)
     )

@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Optional
 
 from app.ia.ollama_client import OllamaClient, OllamaError
 from app.ia.prompts.entrevista_prompts import (
     PROMPT_VERSION as ENTREVISTA_PROMPT_VERSION,
+)
+from app.ia.prompts.entrevista_prompts import (
     build_entrevista_resumen_prompt,
 )
 from app.ia.prompts.perfil_prompts import (
     PROMPT_VERSION as PERFIL_PROMPT_VERSION,
+)
+from app.ia.prompts.perfil_prompts import (
     build_perfil_borrador_prompt,
 )
 
@@ -28,7 +31,7 @@ def _extraer_cita(respuesta: str) -> str:
 def resumir_respuesta(
     pregunta: str,
     respuesta: str,
-    client: Optional[OllamaClient] = None,
+    client: OllamaClient | None = None,
 ) -> dict[str, str]:
     """Genera resumen con cita textual sin evaluar fluidez ni contacto visual."""
     respuesta_limpia = (respuesta or "").strip()
@@ -69,9 +72,9 @@ def resumir_respuesta(
 def generar_borrador_perfil(
     codigo_seudonimo: str,
     dimensiones: dict,
-    factores_entorno: Optional[list[dict[str, str]]] = None,
-    intereses: Optional[list[dict[str, str]]] = None,
-    client: Optional[OllamaClient] = None,
+    factores_entorno: list[dict[str, str]] | None = None,
+    intereses: list[dict[str, str]] | None = None,
+    client: OllamaClient | None = None,
 ) -> str:
     """Genera texto borrador en lenguaje claro a partir de las dimensiones integradas (RF-27)."""
     prompt = build_perfil_borrador_prompt(

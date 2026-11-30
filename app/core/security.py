@@ -7,8 +7,7 @@ import hashlib
 import hmac
 import struct
 import time
-from datetime import datetime, timedelta, timezone
-from typing import Optional
+from datetime import UTC, datetime, timedelta
 
 from jose import JWTError, jwt
 from passlib.context import CryptContext
@@ -36,17 +35,17 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
-def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
+def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
     """Genera un JWT firmado con expiración."""
     to_encode = data.copy()
-    expire = datetime.now(timezone.utc) + (
+    expire = datetime.now(UTC) + (
         expires_delta or timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     )
     to_encode.update({"exp": expire})
     return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=ALGORITHM)
 
 
-def decode_token(token: str) -> Optional[dict]:
+def decode_token(token: str) -> dict | None:
     """Decodifica y valida un JWT; retorna None si es inválido o expirado."""
     try:
         return jwt.decode(token, settings.SECRET_KEY, algorithms=[ALGORITHM])
@@ -54,7 +53,7 @@ def decode_token(token: str) -> Optional[dict]:
         return None
 
 
-def generate_totp(secret: str, for_time: Optional[int] = None, step: int = 30) -> str:
+def generate_totp(secret: str, for_time: int | None = None, step: int = 30) -> str:
     """Calcula un código TOTP de 6 dígitos (RFC 6238) a partir de un secreto Base32."""
     padded = secret.strip().upper()
     missing = len(padded) % 8
@@ -69,7 +68,7 @@ def generate_totp(secret: str, for_time: Optional[int] = None, step: int = 30) -
     return f"{code:06d}"
 
 
-def verify_totp(secret: Optional[str], token: str, window: int = 1) -> bool:
+def verify_totp(secret: str | None, token: str, window: int = 1) -> bool:
     """Verifica un código TOTP dentro de una ventana de ±window pasos de 30s."""
     if not secret or not token or not token.isdigit() or len(token) != 6:
         return False

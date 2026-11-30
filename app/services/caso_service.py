@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from sqlmodel import Session, func, select
@@ -58,7 +57,7 @@ TRANSICIONES_VALIDAS: dict[str, set[str]] = {
 
 
 def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _enum_str(val) -> str:
@@ -75,8 +74,8 @@ def _get_caso_or_404(db: Session, caso_id: UUID) -> Caso:
 def listar_casos(
     db: Session,
     usuario: Usuario,
-    estado: Optional[str] = None,
-    especialista_id: Optional[UUID] = None,
+    estado: str | None = None,
+    especialista_id: UUID | None = None,
     page: int = 1,
     size: int = 20,
 ) -> CasoListResponse:

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Dict, List
-
 PROMPT_VERSION = "1.0.0"
 
 FASES_VALIDAS = ("apertura", "experiencia", "situaciones", "cierre")
@@ -22,8 +20,8 @@ def build_entrevista_pregunta_prompt(
     *,
     fase: str,
     modalidad: str,
-    contexto_ficha: Dict[str, object],
-    historial_resumen: List[str],
+    contexto_ficha: dict[str, object],
+    historial_resumen: list[str],
 ) -> str:
     """Construye prompt en español (Ecuador) para adaptar pregunta según fase y modalidad."""
     if fase not in FASES_VALIDAS:
