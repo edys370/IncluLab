@@ -1,10 +1,8 @@
 """Schemas Pydantic comunes de respuesta de error y paginación."""
 
-from typing import Any, Generic, TypeVar
+from typing import Any
 
 from pydantic import BaseModel
-
-T = TypeVar("T")
 
 
 class ErrorResponse(BaseModel):
@@ -15,7 +13,7 @@ class ErrorResponse(BaseModel):
     detail: Any | None = None
 
 
-class PaginatedResponse(BaseModel, Generic[T]):
+class PaginatedResponse[T](BaseModel):
     """Esquema genérico de respuesta paginada."""
 
     items: list[T]
