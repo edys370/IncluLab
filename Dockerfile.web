@@ -1,37 +1,29 @@
 # Dockerfile.web
-# Frontend React + TypeScript + Vite para INCLULAB-AI.
-# Build estático y servido con Caddy (o nginx). Multi-arch: amd64.
+# Placeholder accesible para frontend INCLULAB-AI mientras web/ se integra.
+# Servido con Caddy 2-alpine.
 
-FROM node:20-alpine AS builder
-
-WORKDIR /app
-
-# Copiar package files
-COPY web/package*.json ./
-COPY web/tsconfig*.json ./
-
-# Instalar dependencias
-RUN npm ci
-
-# Copiar código fuente
-COPY web/ ./
-
-# Build de producción
-RUN npm run build
-
-# ------------------------------------------------------------
-# Stage de producción: servir estáticos con Caddy
-# ------------------------------------------------------------
 FROM caddy:2-alpine
+
+RUN apk add --no-cache curl
 
 WORKDIR /usr/share/caddy
 
-# Copiar build estático
-COPY --from=builder /app/dist/ ./
-
-# Copiar Caddyfile específico para web (o usar el global)
-# El Caddyfile global en docker-compose maneja el proxy /api/* -> api:8000
-# Aquí solo servimos estáticos
+RUN cat <<'EOF' > /usr/share/caddy/index.html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>INCLULAB-AI</title>
+</head>
+<body>
+  <main>
+    <h1>INCLULAB-AI</h1>
+    <p>Plataforma educativa inclusiva. API disponible en <a href="/api/health">/api/health</a>.</p>
+  </main>
+</body>
+</html>
+EOF
 
 EXPOSE 80
 

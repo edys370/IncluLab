@@ -119,3 +119,52 @@ def test_conftest_defines_five_frozen_fixtures() -> None:
         assert f"def {fixture_name}(" in content, (
             f"Falta fixture congelada '{fixture_name}' en tests/conftest.py"
         )
+
+
+def test_dockerfile_api_copies_alembic_ini() -> None:
+    """Valida que Dockerfile.api copie alembic.ini antes de alembic/."""
+    dockerfile = (REPO_ROOT / "Dockerfile.api").read_text(encoding="utf-8")
+    assert "COPY alembic.ini" in dockerfile
+    assert dockerfile.index("COPY alembic.ini") < dockerfile.index("COPY alembic/")
+
+
+def test_compose_defines_and_mounts_secrets() -> None:
+    """Valida que docker-compose.yml defina secrets y los monte en los servicios."""
+    compose = _load_compose()
+    top_secrets = compose.get("secrets", {})
+    expected_secrets = {"db_password", "app_secret", "gpg_passphrase"}
+    assert expected_secrets.issubset(set(top_secrets.keys()))
+
+    services = compose["services"]
+    assert "db_password" in (services["postgres"].get("secrets") or [])
+    assert "app_secret" in (services["api"].get("secrets") or [])
+    assert "gpg_passphrase" in (services["backup-cron"].get("secrets") or [])
+
+
+def test_compose_api_exposes_8000() -> None:
+    """Valida que el servicio api publique el puerto 8000:8000."""
+    compose = _load_compose()
+    api_ports = [str(p) for p in (compose["services"]["api"].get("ports") or [])]
+    assert "8000:8000" in api_ports
+
+
+def test_compose_ollama_has_no_mandatory_nvidia_driver() -> None:
+    """Valida que ollama no exija driver: nvidia para poder arrancar sin GPU."""
+    compose = _load_compose()
+    ollama = compose["services"]["ollama"]
+    devices = (
+        ollama.get("deploy", {})
+        .get("resources", {})
+        .get("reservations", {})
+        .get("devices", [])
+    )
+    drivers = [d.get("driver") for d in devices if isinstance(d, dict)]
+    assert "nvidia" not in drivers
+
+
+def test_gitignore_excludes_secrets_and_backup() -> None:
+    """Valida que .gitignore excluya secrets/ y backup/."""
+    gitignore = (REPO_ROOT / ".gitignore").read_text(encoding="utf-8")
+    lines = {line.strip() for line in gitignore.splitlines()}
+    assert "secrets/" in lines
+    assert "backup/" in lines
