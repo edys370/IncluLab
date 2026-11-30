@@ -33,7 +33,7 @@ def test_perfil_integracion_fuentes_con_trazabilidad(session, seeded_db, monkeyp
         datos={"cif_codes": {"atencion": 1, "memoria": 2}},
         created_by=usuario.id,
     )
-    entrevista = Entrevista(caso_id=caso.id, modalidad="estandar", estado="completada")
+    entrevista = Entrevista(caso_id=caso.id, modalidad="texto", estado="completada")
     session.add_all([ficha, entrevista])
     session.flush()
 
