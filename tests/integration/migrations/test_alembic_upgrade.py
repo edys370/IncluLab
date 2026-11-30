@@ -5,10 +5,12 @@ from __future__ import annotations
 import io
 import os
 import re
+import sys
+from contextlib import contextmanager
 
 import pytest
 from alembic.config import Config
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import create_engine, inspect, text
 
 from alembic import command
 
@@ -103,13 +105,72 @@ def test_alembic_upgrade_head_online_postgres(alembic_config: Config) -> None:
         pytest.skip("TEST_DATABASE_URL no apunta a PostgreSQL")
 
     alembic_config.set_main_option("sqlalchemy.url", test_db_url)
-    command.upgrade(alembic_config, "head")
-
     engine = create_engine(test_db_url)
     try:
+        with engine.begin() as conn:
+            conn.execute(text("DROP SCHEMA IF EXISTS public CASCADE"))
+            conn.execute(text("CREATE SCHEMA public"))
+
+        command.upgrade(alembic_config, "head")
         tablas_existentes = set(inspect(engine).get_table_names())
     finally:
         engine.dispose()
 
     for tabla in TABLAS_ESPERADAS:
         assert tabla in tablas_existentes, f"Falta tabla '{tabla}' tras upgrade online"
+
+
+def test_alembic_upgrade_online_limpia_esquema_antes_de_migrar(
+    alembic_config: Config,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verifica con mocks que el esquema public se reinicia antes de upgrade head."""
+    test_db_url = "postgresql+psycopg://user:pass@localhost:5432/inclulab_test"
+    monkeypatch.setenv("TEST_DATABASE_URL", test_db_url)
+
+    eventos: list[tuple[str, object]] = []
+
+    class FakeConn:
+        def execute(self, statement: object) -> None:
+            eventos.append(("sql", str(statement)))
+
+    class FakeEngine:
+        @contextmanager
+        def begin(self):
+            yield FakeConn()
+
+        def dispose(self) -> None:
+            eventos.append(("dispose", None))
+
+    fake_engine = FakeEngine()
+
+    class FakeInspector:
+        def get_table_names(self) -> list[str]:
+            return list(TABLAS_ESPERADAS)
+
+    def fake_create_engine(url: str) -> FakeEngine:
+        assert url == test_db_url
+        return fake_engine
+
+    def fake_inspect(engine: object) -> FakeInspector:
+        eventos.append(("inspect", engine))
+        return FakeInspector()
+
+    def fake_upgrade(cfg: Config, revision: str) -> None:
+        assert cfg is alembic_config
+        eventos.append(("upgrade", revision))
+
+    modulo_actual = sys.modules[__name__]
+    monkeypatch.setattr(modulo_actual, "create_engine", fake_create_engine)
+    monkeypatch.setattr(modulo_actual, "inspect", fake_inspect)
+    monkeypatch.setattr(command, "upgrade", fake_upgrade)
+
+    test_alembic_upgrade_head_online_postgres(alembic_config)
+
+    assert eventos == [
+        ("sql", "DROP SCHEMA IF EXISTS public CASCADE"),
+        ("sql", "CREATE SCHEMA public"),
+        ("upgrade", "head"),
+        ("inspect", fake_engine),
+        ("dispose", None),
+    ]
