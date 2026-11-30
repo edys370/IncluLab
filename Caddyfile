@@ -1,16 +1,29 @@
 # Caddyfile - HTTPS local automático para INCLULAB-AI
-# Proxy inverso: /api/* -> api:8000, /websocket/* -> jetson:8765, resto -> file_server
+# Proxy inverso: /api/* -> api:8000, resto -> file_server
 
 {
     email admin@inclulab.local
+    local_certs
 }
 
-inclulab.local {
+:80 {
     root * /usr/share/caddy
     file_server
 
     reverse_proxy /api/* api:8000
-    reverse_proxy /websocket/* jetson:8765
+
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+    }
+}
+
+inclulab.local {
+    tls internal
+    root * /usr/share/caddy
+    file_server
+
+    reverse_proxy /api/* api:8000
 
     header {
         Strict-Transport-Security "max-age=31536000; includeSubDomains"
