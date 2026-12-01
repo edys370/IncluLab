@@ -1,0 +1,7 @@
+services:
+  front:
+    build: .
+    ports:
+      - "8080:80"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
