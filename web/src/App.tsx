@@ -6,6 +6,7 @@ import Dashboard from "./pages/Dashboard";
 import Casos from "./pages/Casos";
 import CasoDetalle from "./pages/CasoDetalle";
 import Puestos from "./pages/Puestos";
+import Ficha from "./pages/Ficha";
 
 export default function App() {
   const { usuario } = useAuth();
@@ -24,6 +25,7 @@ export default function App() {
         <Route index element={<Dashboard />} />
         <Route path="casos" element={<Casos />} />
         <Route path="casos/:id" element={<CasoDetalle />} />
+        <Route path="casos/:id/ficha" element={<Ficha />} />
         <Route path="puestos" element={<Puestos />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

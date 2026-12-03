@@ -247,3 +247,9 @@ label.opcion { display: flex; gap: 10px; align-items: center; font-weight: 500; 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* Ficha CIF */
+.fila-form{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;justify-content:space-between;margin:.4rem 0}
+.fila-form input,.fila-form select,.area{font:inherit;padding:.5rem .65rem;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:inherit}
+.fila-form input{flex:1;min-width:140px}
+.area{width:100%;resize:vertical}

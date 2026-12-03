@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Check, ChevronRight, FileSignature, ShieldOff } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, ClipboardList, FileSignature, ShieldOff } from "lucide-react";
 import { api } from "../api";
 import { fechaHora } from "../format";
 import { FLUJO, REVOCADO, SIGUIENTE, type CasoDetalle as Detalle } from "../types";
@@ -114,6 +114,13 @@ export default function CasoDetalle() {
         <section className="tarjeta">
           <h2>Acciones</h2>
           {revocado && <p className="suave">Este caso ya no admite acciones.</p>}
+          {!revocado && (
+            <p>
+              <Link to={`/casos/${id}/ficha`} className="btn btn-fantasma">
+                <ClipboardList size={16} aria-hidden="true" /> Ficha funcional (CIF)
+              </Link>
+            </p>
+          )}
 
           {caso.estado === "Registrado" && (
             <>
