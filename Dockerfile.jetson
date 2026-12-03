@@ -21,12 +21,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 
 # Copiar código de aplicación y dependencias
+COPY pyproject.toml ./
 COPY app/ ./app/
 COPY scripts/ ./scripts/
 
 # Instalar dependencias de Python (usando uv)
 RUN pip install --no-cache-dir uv && \
-    uv pip install --system --no-cache-dir .
+    uv pip install --system --no-cache-dir ".[jetson]"
 
 # Exponer puerto para websockets
 EXPOSE 8765
