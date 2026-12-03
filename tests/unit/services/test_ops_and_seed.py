@@ -46,8 +46,12 @@ def test_seed_all_idempotente(session: Session) -> None:
     seed_all(session)
     seed_all(session)
 
-    assert len(session.exec(select(Usuario)).all()) == 3
-    assert len(session.exec(select(Caso)).all()) == len(datos["casos"])
-    assert len(session.exec(select(PreguntaBanco)).all()) == len(datos["preguntas_banco"])
-    assert len(session.exec(select(Puesto)).all()) == len(datos["puestos"])
-    assert len(session.exec(select(AjusteRazonable)).all()) == len(datos["ajustes_razonables"])
+    assert len(session.execute(select(Usuario)).scalars().all()) == 3
+    assert len(session.execute(select(Caso)).scalars().all()) == len(datos["casos"])
+    assert len(session.execute(select(PreguntaBanco)).scalars().all()) == len(
+        datos["preguntas_banco"]
+    )
+    assert len(session.execute(select(Puesto)).scalars().all()) == len(datos["puestos"])
+    assert len(session.execute(select(AjusteRazonable)).scalars().all()) == len(
+        datos["ajustes_razonables"]
+    )

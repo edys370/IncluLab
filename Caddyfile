@@ -1,5 +1,5 @@
 # Caddyfile - HTTPS local automático para INCLULAB-AI
-# Proxy inverso: /api/* -> api:8000, resto -> file_server
+# Proxy inverso: /api/* y /health -> api:8000, resto -> web:80
 
 {
     email admin@inclulab.local
@@ -7,10 +7,9 @@
 }
 
 :80 {
-    root * /usr/share/caddy
-    file_server
-
     reverse_proxy /api/* api:8000
+    reverse_proxy /health api:8000
+    reverse_proxy web:80
 
     header {
         X-Content-Type-Options "nosniff"
@@ -20,10 +19,10 @@
 
 inclulab.local {
     tls internal
-    root * /usr/share/caddy
-    file_server
 
     reverse_proxy /api/* api:8000
+    reverse_proxy /health api:8000
+    reverse_proxy web:80
 
     header {
         Strict-Transport-Security "max-age=31536000; includeSubDomains"

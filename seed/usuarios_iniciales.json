@@ -2,7 +2,7 @@
   "usuarios": [
     {
       "email": "especialista@inclulab.local",
-      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$c2FsdG9lc3BlY2lhbGlzdGE$ZGVtb19oYXNoX2VzcGVjaWFsaXN0YQ",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Twkh5Py/d27tPUcIgVDK2Q$mXOt87UUdZa3fsPsEVPfLBdtnf4siniCYL3dFT6sf/M",
       "rol": "especialista",
       "activo": true,
       "two_factor_secret": null,
@@ -11,7 +11,7 @@
     },
     {
       "email": "coordinacion@inclulab.local",
-      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$c2FsdG9jb29yZGluYWRvcg$ZGVtb19oYXNoX2Nvb3JkaW5hZG9y",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Twkh5Py/d27tPUcIgVDK2Q$mXOt87UUdZa3fsPsEVPfLBdtnf4siniCYL3dFT6sf/M",
       "rol": "coordinador",
       "activo": true,
       "two_factor_secret": null,
@@ -20,7 +20,7 @@
     },
     {
       "email": "admin@inclulab.local",
-      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$c2FsdG9hZG1pbnNlYw$ZGVtb19oYXNoX2FkbWluX3NlYw",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Twkh5Py/d27tPUcIgVDK2Q$mXOt87UUdZa3fsPsEVPfLBdtnf4siniCYL3dFT6sf/M",
       "rol": "admin",
       "activo": true,
       "two_factor_secret": "JBSWY3DPEHPK3PXP",
