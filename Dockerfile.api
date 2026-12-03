@@ -15,6 +15,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     gnupg2 \
     libpq-dev \
     gcc \
+    ffmpeg \
+    libpango-1.0-0 \
+    libpangoft2-1.0-0 \
+    libharfbuzz0b \
+    libffi-dev \
+    shared-mime-info \
     && rm -rf /var/lib/apt/lists/*
 
 # Instalar uv
@@ -27,7 +33,7 @@ COPY pyproject.toml ./
 COPY uv.lock* ./
 
 # Instalar dependencias de producción
-RUN uv pip install --system --no-cache-dir .
+RUN uv pip install --system --no-cache-dir ".[ia]"
 
 # Copiar código de aplicación
 COPY app/ ./app/

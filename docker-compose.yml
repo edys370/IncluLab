@@ -63,10 +63,13 @@ services:
 
   ollama:
     image: ollama/ollama:latest
+    entrypoint: ["/bin/sh", "/ollama-entrypoint.sh"]
     volumes:
       - ollama_models:/root/.ollama/models
+      - ./scripts/ollama-entrypoint.sh:/ollama-entrypoint.sh:ro
     environment:
       OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.1:8b}
     networks:
       - inclulab_net
 
