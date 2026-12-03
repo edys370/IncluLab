@@ -90,7 +90,19 @@ IncluLab/
 
 ## Inicio rápido
 
-### 1. Requisitos previos
+### Opción recomendada (un solo comando con `make`)
+
+```bash
+make up
+```
+
+`make up` genera automáticamente `secrets/`, `backup/` y `.env` (si no existen), levanta el stack principal y el frontend React, espera a que la API responda en `/health` y ejecuta la carga inicial idempotente (`python -m seed`).
+
+Otros comandos útiles: `make down`, `make status`, `make logs`, `make seed`, `make backup`, `make test`, `make cov`.
+
+### Inicio manual paso a paso
+
+#### 1. Requisitos previos
 
 - Docker y Docker Compose v2.
 - Archivos de secretos en `./secrets/`:
@@ -99,7 +111,7 @@ IncluLab/
   - `secrets/gpg_passphrase`
 - Archivo `.env` en la raíz (si aplica para `DB_PASSWORD` u otras variables).
 
-### 2. Levantar los servicios
+#### 2. Levantar los servicios
 
 ```bash
 # Stack principal (PostgreSQL, API, Ollama, Caddy, backup-cron)
@@ -107,6 +119,9 @@ docker compose up -d --build
 
 # Frontend React en puerto 3000
 docker compose -f web/docker-compose.yml up -d --build
+
+# Cargar usuarios y datos iniciales (idempotente)
+docker compose exec -T api python -m seed
 ```
 
 Verificación rápida:
@@ -119,38 +134,12 @@ curl http://localhost:3000/health   # {"status":"ok"}
 - **Frontend:** `http://localhost:3000`
 - **API / OpenAPI:** `http://localhost:8000/docs`
 
-### 3. Crear usuario administrador inicial
+### Usuarios iniciales (`python -m seed`)
 
-Las migraciones de Alembic crean las tablas automáticamente al iniciar el contenedor `api`, pero no insertan usuarios por defecto. Para crear o restablecer el usuario `admin`:
-
-```bash
-docker compose exec api python -c "
-from sqlmodel import Session, select
-from app.db.session import engine
-from app.models.usuario import Usuario
-from app.core.security import get_password_hash
-
-with Session(engine) as db:
-    u = db.scalars(select(Usuario).where(Usuario.email == 'admin@inclulab.local')).first()
-    if u is None:
-        u = Usuario(
-            email='admin@inclulab.local',
-            password_hash=get_password_hash('CAMBIAR_PASSWORD'),
-            rol='admin',
-            activo=True,
-            two_factor_secret='JBSWY3DPEHPK3PXP',
-        )
-        db.add(u)
-    else:
-        u.password_hash = get_password_hash('CAMBIAR_PASSWORD')
-        u.rol = 'admin'
-        u.activo = True
-    db.commit()
-    print('Usuario creado:', u.email, u.rol)
-"
-```
-
-> **Nota sobre `seed/usuarios_iniciales.json`:** Contiene usuarios base de referencia (`especialista@inclulab.local`, `coordinacion@inclulab.local`, `admin@inclulab.local`) con hashes de demostración (`demo_hash_*`), pensados como plantilla de estructura y no como credenciales listas para iniciar sesión.
+Al ejecutar `make up` o `python -m seed`, se crean de forma idempotente los 3 usuarios de `seed/usuarios_iniciales.json` con contraseña `testpass123`:
+- `admin@inclulab.local` (`rol: admin`, `two_factor_secret: JBSWY3DPEHPK3PXP`)
+- `especialista@inclulab.local` (`rol: especialista`)
+- `coordinacion@inclulab.local` (`rol: coordinador`)
 
 ---
 
