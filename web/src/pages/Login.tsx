@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { AlertCircle, Eye, EyeOff, ShieldCheck, Accessibility, BrainCircuit } from "lucide-react";
 import { useAuth } from "../auth";
 import Logo from "../components/Logo";
+import AccesibilidadMenu from "../components/AccesibilidadMenu";
 
 export default function Login() {
   const { login } = useAuth();
@@ -54,6 +55,9 @@ export default function Login() {
       </section>
 
       <main className="login-panel">
+        <div className="login-a11y">
+          <AccesibilidadMenu />
+        </div>
         <form className="login-form" onSubmit={enviar} noValidate>
           <h2>Iniciar sesión</h2>
           <p className="suave">Ingresa con tu cuenta institucional.</p>
