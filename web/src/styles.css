@@ -683,3 +683,18 @@ input[type="radio"], input[type="checkbox"] { width: 1.1rem; height: 1.1rem; acc
   .fila-atencion svg { display: none; }
   .pie-pagina { flex-direction: column; }
 }
+
+/* Entrevista por voz */
+.audio-pregunta { width: 100%; margin: 0 0 14px; }
+.selector-respuesta { display: flex; gap: 8px; margin: 4px 0 16px; max-width: 18rem; }
+.zona-voz { display: grid; gap: 12px; justify-items: start; }
+.zona-voz audio { width: 100%; }
+.boton-grabar {
+  display: inline-flex; align-items: center; gap: 12px; padding: 16px 26px; border-radius: 999px; font: inherit;
+  font-weight: 700; font-size: 1.05rem; cursor: pointer; color: var(--sobre-primario); background: var(--primario);
+  border: var(--bw) solid var(--primario); min-height: 3.5rem;
+}
+.boton-grabar:hover { background: var(--primario-osc); }
+.boton-grabar.activo { background: #b42318; border-color: #b42318; animation: latido 1.4s ease-in-out infinite; }
+:root[data-tema="contraste"] .boton-grabar { background: #000; border-color: #000; color: #fff; }
+@keyframes latido { 0%, 100% { box-shadow: 0 0 0 0 rgba(180, 35, 24, 0.45); } 50% { box-shadow: 0 0 0 12px rgba(180, 35, 24, 0); } }

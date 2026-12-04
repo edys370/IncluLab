@@ -18,7 +18,7 @@ import pytest
 import requests
 
 BASE_URL = "http://localhost:8000"
-CADDY_URL = "http://localhost:8080"  # Caddy en puerto 8080 si se expone así
+CADDY_URL = "http://localhost:18080"  # Caddy en puerto 18080
 
 
 def _run_docker_compose(args: list, timeout: int = 120) -> subprocess.CompletedProcess:

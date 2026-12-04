@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Bot, HandHelping, Pause, Play, Send, Square, Volume2 } from "lucide-react";
-import { api } from "../api";
+import { ArrowLeft, Bot, HandHelping, Mic, Pause, Play, RotateCcw, Send, Square, Type, Volume2 } from "lucide-react";
+import { api, obtenerAudioUrl, subirAudio } from "../api";
 import { fechaHora } from "../format";
 import type { Pregunta } from "../types";
 import Modal from "../components/Modal";
@@ -21,7 +21,7 @@ type Guardado = { entrevistaId: string; modalidad: Modalidad; estado: EstadoEnt;
 
 const MODALIDADES: { valor: Modalidad; titulo: string; texto: string }[] = [
   { valor: "texto", titulo: "Texto", texto: "La persona lee las preguntas y escribe sus respuestas." },
-  { valor: "voz", titulo: "Voz", texto: "Las preguntas se leen en voz alta; la respuesta se escribe o se dicta." },
+  { valor: "voz", titulo: "Voz", texto: "Las preguntas se escuchan y la persona responde hablando (o escribiendo si prefiere)." },
   { valor: "lectura_facil", titulo: "Lectura fácil", texto: "Letra grande y frases cortas, con más espacio." },
 ];
 
@@ -31,6 +31,26 @@ const FASES: Record<string, string> = {
   situaciones: "Situaciones laborales",
   cierre: "Cierre",
 };
+
+const puedeGrabar = typeof navigator !== "undefined" && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined";
+
+function extensionDe(mime: string): string {
+  if (mime.includes("ogg")) return ".ogg";
+  if (mime.includes("mp4")) return ".m4a";
+  return ".webm";
+}
+
+/** Lee en voz alta solo con voces locales del dispositivo (nunca voces en la nube). */
+function leerLocal(texto: string) {
+  if (!("speechSynthesis" in window)) return;
+  const voz = window.speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith("es") && v.localService);
+  if (!voz) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(texto);
+  u.voice = voz;
+  u.lang = voz.lang;
+  window.speechSynthesis.speak(u);
+}
 
 export default function Entrevista() {
   const { id } = useParams();
@@ -48,12 +68,23 @@ export default function Entrevista() {
   const [revisando, setRevisando] = useState(false);
   const [inicio, setInicio] = useState(() => new Date().toISOString());
   const [historial, setHistorial] = useState<Transcripcion[]>([]);
-  const [ultimo, setUltimo] = useState<{ resumen: string | null; cita: string | null } | null>(null);
+  const [ultimo, setUltimo] = useState<{ transcript: string | null; resumen: string | null; cita: string | null } | null>(null);
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
   const [trabajando, setTrabajando] = useState(false);
   const [ayuda, setAyuda] = useState(false);
   const [mensajeAyuda, setMensajeAyuda] = useState("");
+
+  // Voz
+  const [responderCon, setResponderCon] = useState<"voz" | "texto">("voz");
+  const [grabando, setGrabando] = useState(false);
+  const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
+  const [audioLocal, setAudioLocal] = useState<string | null>(null);
+  const [audioPregunta, setAudioPregunta] = useState<string | null>(null);
+  const grabador = useRef<MediaRecorder | null>(null);
+  const flujo = useRef<MediaStream | null>(null);
+  const trozos = useRef<Blob[]>([]);
+  const reproductor = useRef<HTMLAudioElement | null>(null);
 
   const guardar = useCallback(
     (g: Guardado | null) => {
@@ -83,18 +114,85 @@ export default function Entrevista() {
   const estado = guardado?.estado ?? "sin_iniciar";
   const pregunta = guardado?.pregunta ?? null;
   const modo = guardado?.modalidad ?? modalidad;
+  const conVoz = modo === "voz" && responderCon === "voz" && puedeGrabar;
 
-  function leer(texto: string) {
-    if (!("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(texto);
-    u.lang = "es-EC";
-    window.speechSynthesis.speak(u);
+  function soltarMicrofono() {
+    flujo.current?.getTracks().forEach((t) => t.stop());
+    flujo.current = null;
   }
 
+  function descartarGrabacion() {
+    if (audioLocal) URL.revokeObjectURL(audioLocal);
+    setAudioLocal(null);
+    setAudioBlob(null);
+  }
+
+  // Limpieza al salir de la pantalla
+  useEffect(
+    () => () => {
+      soltarMicrofono();
+      window.speechSynthesis?.cancel();
+    },
+    []
+  );
+
+  // Audio de la pregunta (generado en el servidor) cuando la modalidad es voz
   useEffect(() => {
-    if (modo === "voz" && pregunta && estado === "en_curso") leer(pregunta.texto);
-  }, [pregunta?.pregunta_id]); // eslint-disable-line react-hooks/exhaustive-deps
+    let activo = true;
+    let url: string | null = null;
+    setAudioPregunta(null);
+    descartarGrabacion();
+    if (modo === "voz" && pregunta && estado === "en_curso") {
+      if (pregunta.audio_url) {
+        obtenerAudioUrl(pregunta.audio_url)
+          .then((u) => {
+            url = u;
+            if (activo) setAudioPregunta(u);
+            else URL.revokeObjectURL(u);
+          })
+          .catch(() => leerLocal(pregunta.texto));
+      } else {
+        leerLocal(pregunta.texto);
+      }
+    }
+    return () => {
+      activo = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [pregunta?.pregunta_id, estado, modo]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (audioPregunta && reproductor.current) reproductor.current.play().catch(() => undefined);
+  }, [audioPregunta]);
+
+  async function iniciarGrabacion() {
+    setError("");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      flujo.current = stream;
+      const rec = new MediaRecorder(stream);
+      trozos.current = [];
+      rec.ondataavailable = (e) => e.data.size > 0 && trozos.current.push(e.data);
+      rec.onstop = () => {
+        const blob = new Blob(trozos.current, { type: rec.mimeType || "audio/webm" });
+        soltarMicrofono();
+        setAudioBlob(blob);
+        setAudioLocal(URL.createObjectURL(blob));
+      };
+      grabador.current = rec;
+      descartarGrabacion();
+      rec.start();
+      setGrabando(true);
+    } catch {
+      setError("No pudimos usar el micrófono. Permite el acceso en el navegador o responde escribiendo.");
+      setResponderCon("texto");
+    }
+  }
+
+  function detenerGrabacion() {
+    grabador.current?.stop();
+    setGrabando(false);
+  }
 
   async function iniciar() {
     setError("");
@@ -120,7 +218,15 @@ export default function Entrevista() {
     setError("");
     setTrabajando(true);
     try {
+      let cuerpo: Record<string, unknown> = { respuesta_texto: respuesta.trim() };
+      if (conVoz) {
+        if (!audioBlob) return;
+        const nombre = `respuesta${extensionDe(audioBlob.type)}`;
+        const subida = await subirAudio(audioBlob, nombre);
+        cuerpo = { respuesta_audio_path: subida.audio_path };
+      }
       const r = await api<{
+        transcript: string | null;
         resumen: string | null;
         cita: string | null;
         siguiente_pregunta: Pregunta | null;
@@ -128,14 +234,15 @@ export default function Entrevista() {
         method: "POST",
         body: {
           pregunta_id: pregunta.pregunta_id,
-          respuesta_texto: respuesta.trim(),
+          ...cuerpo,
           timestamp_inicio: inicio,
           timestamp_fin: new Date().toISOString(),
         },
       });
-      setUltimo({ resumen: r.resumen, cita: r.cita });
+      setUltimo({ transcript: r.transcript, resumen: r.resumen, cita: r.cita });
       setRespuesta("");
       setRevisando(false);
+      descartarGrabacion();
       setInicio(new Date().toISOString());
       guardar({
         ...guardado,
@@ -193,6 +300,16 @@ export default function Entrevista() {
     setHistorial([]);
     setUltimo(null);
     setAviso("");
+  }
+
+  function escucharPregunta() {
+    if (!pregunta) return;
+    if (reproductor.current && audioPregunta) {
+      reproductor.current.currentTime = 0;
+      reproductor.current.play().catch(() => undefined);
+    } else {
+      leerLocal(pregunta.texto);
+    }
   }
 
   return (
@@ -269,50 +386,115 @@ export default function Entrevista() {
                 <p className="fase">{FASES[pregunta.fase] ?? pregunta.fase}</p>
                 <div className="pregunta">
                   <h2 id="pregunta-texto">{pregunta.texto}</h2>
-                  <button type="button" className="icono" onClick={() => leer(pregunta.texto)} aria-label="Leer la pregunta en voz alta">
+                  <button type="button" className="icono" onClick={escucharPregunta} aria-label="Escuchar la pregunta">
                     <Volume2 size={20} aria-hidden="true" />
                   </button>
                 </div>
+                {audioPregunta && (
+                  // eslint-disable-next-line jsx-a11y/media-has-caption
+                  <audio ref={reproductor} src={audioPregunta} className="audio-pregunta" controls aria-label="Audio de la pregunta">
+                    <track kind="captions" />
+                  </audio>
+                )}
 
                 {estado === "en_pausa" ? (
                   <div className="alerta alerta-ok">
                     La entrevista está en pausa. Sin límite de tiempo: retómala cuando quieras.
                   </div>
-                ) : !revisando ? (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (respuesta.trim()) setRevisando(true);
-                    }}
-                  >
-                    <label htmlFor="resp">Tu respuesta</label>
-                    <textarea
-                      id="resp"
-                      className="area"
-                      rows={modo === "lectura_facil" ? 6 : 5}
-                      value={respuesta}
-                      onChange={(e) => setRespuesta(e.target.value)}
-                      aria-describedby="pregunta-texto"
-                    />
-                    <div className="acciones-fila">
-                      <button className="btn btn-primario" type="submit" disabled={!respuesta.trim()}>
-                        Revisar respuesta
-                      </button>
-                    </div>
-                  </form>
                 ) : (
-                  <form onSubmit={enviar}>
-                    <p className="suave">Revisa lo que escribiste antes de enviarlo:</p>
-                    <blockquote className="cita-resp">{respuesta}</blockquote>
-                    <div className="acciones-fila">
-                      <button className="btn btn-primario" type="submit" disabled={trabajando}>
-                        <Send size={16} aria-hidden="true" /> {trabajando ? "Enviando..." : "Confirmar y enviar"}
-                      </button>
-                      <button className="btn btn-fantasma" type="button" onClick={() => setRevisando(false)}>
-                        Corregir
-                      </button>
-                    </div>
-                  </form>
+                  <>
+                    {modo === "voz" && puedeGrabar && (
+                      <div className="selector-respuesta" role="group" aria-label="Cómo responder">
+                        <button
+                          type="button"
+                          className="segmento"
+                          aria-pressed={responderCon === "voz"}
+                          onClick={() => setResponderCon("voz")}
+                          disabled={grabando}
+                        >
+                          <Mic size={15} aria-hidden="true" /> Hablar
+                        </button>
+                        <button
+                          type="button"
+                          className="segmento"
+                          aria-pressed={responderCon === "texto"}
+                          onClick={() => setResponderCon("texto")}
+                          disabled={grabando}
+                        >
+                          <Type size={15} aria-hidden="true" /> Escribir
+                        </button>
+                      </div>
+                    )}
+
+                    {conVoz ? (
+                      <form onSubmit={enviar} className="zona-voz">
+                        {!audioBlob ? (
+                          <>
+                            <button
+                              type="button"
+                              className={`boton-grabar ${grabando ? "activo" : ""}`}
+                              onClick={grabando ? detenerGrabacion : iniciarGrabacion}
+                              aria-pressed={grabando}
+                            >
+                              {grabando ? <Square size={26} aria-hidden="true" /> : <Mic size={26} aria-hidden="true" />}
+                              <span>{grabando ? "Detener" : "Responder hablando"}</span>
+                            </button>
+                            <p className="suave" role="status">
+                              {grabando ? "Grabando… habla con calma, no hay límite de tiempo." : "Pulsa el botón y habla cuando estés listo."}
+                            </p>
+                          </>
+                        ) : (
+                          <>
+                            <p className="suave">Escucha tu respuesta antes de enviarla:</p>
+                            {audioLocal && <audio src={audioLocal} controls aria-label="Tu respuesta grabada" />}
+                            <div className="acciones-fila">
+                              <button className="btn btn-primario" type="submit" disabled={trabajando}>
+                                <Send size={16} aria-hidden="true" /> {trabajando ? "Enviando…" : "Enviar respuesta"}
+                              </button>
+                              <button className="btn btn-fantasma" type="button" onClick={descartarGrabacion} disabled={trabajando}>
+                                <RotateCcw size={16} aria-hidden="true" /> Grabar de nuevo
+                              </button>
+                            </div>
+                          </>
+                        )}
+                      </form>
+                    ) : !revisando ? (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          if (respuesta.trim()) setRevisando(true);
+                        }}
+                      >
+                        <label htmlFor="resp">Tu respuesta</label>
+                        <textarea
+                          id="resp"
+                          className="area"
+                          rows={modo === "lectura_facil" ? 6 : 5}
+                          value={respuesta}
+                          onChange={(e) => setRespuesta(e.target.value)}
+                          aria-describedby="pregunta-texto"
+                        />
+                        <div className="acciones-fila">
+                          <button className="btn btn-primario" type="submit" disabled={!respuesta.trim()}>
+                            Revisar respuesta
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <form onSubmit={enviar}>
+                        <p className="suave">Revisa lo que escribiste antes de enviarlo:</p>
+                        <blockquote className="cita-resp">{respuesta}</blockquote>
+                        <div className="acciones-fila">
+                          <button className="btn btn-primario" type="submit" disabled={trabajando}>
+                            <Send size={16} aria-hidden="true" /> {trabajando ? "Enviando..." : "Confirmar y enviar"}
+                          </button>
+                          <button className="btn btn-fantasma" type="button" onClick={() => setRevisando(false)}>
+                            Corregir
+                          </button>
+                        </div>
+                      </form>
+                    )}
+                  </>
                 )}
               </>
             )}
@@ -320,7 +502,7 @@ export default function Entrevista() {
             {estado !== "completada" && (
               <div className="barra-entrevista">
                 {estado === "en_curso" ? (
-                  <button className="btn btn-fantasma btn-pequeno" onClick={() => cambiar("pausar", "en_pausa")} disabled={trabajando}>
+                  <button className="btn btn-fantasma btn-pequeno" onClick={() => cambiar("pausar", "en_pausa")} disabled={trabajando || grabando}>
                     <Pause size={14} aria-hidden="true" /> Pausar
                   </button>
                 ) : (
@@ -331,7 +513,7 @@ export default function Entrevista() {
                 <button className="btn btn-fantasma btn-pequeno" onClick={() => setAyuda(true)}>
                   <HandHelping size={14} aria-hidden="true" /> Pedir ayuda
                 </button>
-                <button className="btn btn-peligro btn-pequeno" onClick={() => cambiar("terminar", "completada")} disabled={trabajando}>
+                <button className="btn btn-peligro btn-pequeno" onClick={() => cambiar("terminar", "completada")} disabled={trabajando || grabando}>
                   <Square size={14} aria-hidden="true" /> Terminar
                 </button>
               </div>
@@ -342,7 +524,8 @@ export default function Entrevista() {
             <h2>Seguimiento del especialista</h2>
             {ultimo && (
               <div className="resumen-ia">
-                <strong>Último resumen (propuesto por la IA)</strong>
+                <strong>Última respuesta (propuesto por la IA)</strong>
+                {ultimo.transcript && <p>Transcripción: {ultimo.transcript}</p>}
                 <p>{ultimo.resumen ?? "Sin resumen."}</p>
                 {ultimo.cita && <blockquote className="cita-resp">“{ultimo.cita}”</blockquote>}
               </div>

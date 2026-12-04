@@ -1,0 +1,3 @@
+# Scripts de shell y Makefile siempre con saltos de linea LF (si no, fallan en Docker y en make)
+*.sh text eol=lf
+Makefile text eol=lf

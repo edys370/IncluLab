@@ -74,3 +74,36 @@ export async function descargar(ruta: string, nombre: string): Promise<void> {
   a.remove();
   URL.revokeObjectURL(url);
 }
+
+export async function subirAudio(
+  blob: Blob,
+  nombre: string
+): Promise<{ audio_path: string; filename: string; size_bytes: number }> {
+  const headers: Record<string, string> = {};
+  const token = getToken();
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+  const datos = new FormData();
+  datos.append("file", blob, nombre);
+  let resp: Response;
+  try {
+    resp = await fetch(BASE + "/entrevistas/audio", { method: "POST", headers, body: datos });
+  } catch {
+    throw new ApiError("No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.", 0);
+  }
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) {
+    const m = (data as { message?: string }).message;
+    throw new ApiError(typeof m === "string" ? m : "No se pudo subir el audio.", resp.status);
+  }
+  return data as { audio_path: string; filename: string; size_bytes: number };
+}
+
+/** Descarga un audio protegido (la API pide sesión) y devuelve una URL local para reproducirlo. */
+export async function obtenerAudioUrl(rutaApi: string): Promise<string> {
+  const headers: Record<string, string> = {};
+  const token = getToken();
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+  const resp = await fetch(rutaApi, { headers });
+  if (!resp.ok) throw new ApiError("No se pudo cargar el audio de la pregunta.", resp.status);
+  return URL.createObjectURL(await resp.blob());
+}

@@ -60,7 +60,7 @@ export const SIGUIENTE: Record<string, string | null> = {
   Revocado: null,
 };
 
-export type Pregunta = { pregunta_id: string; texto: string; fase: string };
+export type Pregunta = { pregunta_id: string; texto: string; fase: string; audio_url?: string | null };
 export type Estacion = {
   id: string;
   nombre: string;

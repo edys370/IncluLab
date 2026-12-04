@@ -1,12 +1,42 @@
 .PHONY: help init-secrets up down restart status logs seed backup test cov
 
-SHELL := /bin/bash
 WEB_COMPOSE := web/docker-compose.yml
+
+# ==============================================================================
+# Detección de sistema operativo:
+#   - Windows (OS=Windows_NT) -> PowerShell
+#   - macOS / Linux           -> Bash
+# ==============================================================================
+ifeq ($(OS),Windows_NT)
+SHELL := powershell.exe
+.SHELLFLAGS := -NoProfile -ExecutionPolicy Bypass -Command
+
+# NOTA: en PowerShell cada receta va en UNA sola linea y solo con comillas simples
+# (make no entiende las continuaciones con "\\" ni las comillas dobles se conservan).
+
+help: ## Muestra los comandos disponibles
+	@Select-String -Path Makefile -Pattern '^[a-zA-Z_-]+:.*##' | ForEach-Object { $$_.Line }
+
+init-secrets: ## Crea secrets/, backup/ y .env si no existen (Windows PowerShell)
+	@New-Item -ItemType Directory -Force -Path secrets, backup | Out-Null
+	@foreach ($$f in 'db_password','app_secret','gpg_passphrase') { $$ruta = Join-Path $$PWD ('secrets\' + $$f); if (-not (Test-Path $$ruta)) { $$b = New-Object byte[] 24; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($$b); $$v = ($$b | ForEach-Object { $$_.ToString('x2') }) -join ''; [IO.File]::WriteAllText($$ruta, $$v); Write-Host ('Generado secrets\' + $$f) } }
+	@if (-not (Test-Path '.env')) { $$p = [IO.File]::ReadAllText((Join-Path $$PWD 'secrets\db_password')); $$nl = [string][char]10; [IO.File]::WriteAllText((Join-Path $$PWD '.env'), ('DB_PASSWORD=' + $$p + $$nl + 'OLLAMA_MODEL=llama3.1:8b' + $$nl)); Write-Host 'Generado .env' }
+
+up: init-secrets ## Levanta todo el stack (backend + frontend), espera /health y carga datos semilla
+	docker compose up -d --build
+	docker compose -f $(WEB_COMPOSE) up -d --build
+	@Write-Host 'Esperando a que la API responda en http://localhost:8000/health...'
+	@for ($$i = 1; $$i -le 30; $$i++) { try { $$r = Invoke-RestMethod -Uri 'http://localhost:8000/health' -TimeoutSec 2; if ($$r.status -eq 'ok') { Write-Host 'API lista.'; break } } catch {}; Start-Sleep -Seconds 2 }
+	docker compose exec -T api python -m seed
+	@Write-Host 'INCLULAB-AI listo: Frontend en http://localhost:3000 | API en http://localhost:8000/docs'
+
+else
+SHELL := /bin/bash
 
 help: ## Muestra los comandos disponibles
 	@grep -E '^[a-zA-Z_-]+:.*?##' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
 
-init-secrets: ## Crea secrets/, backup/ y .env si no existen
+init-secrets: ## Crea secrets/, backup/ y .env si no existen (macOS / Linux)
 	@mkdir -p secrets backup
 	@for f in db_password app_secret gpg_passphrase; do \
 		if [ ! -f "secrets/$$f" ]; then \
@@ -35,6 +65,11 @@ up: init-secrets ## Levanta todo el stack (backend + frontend), espera /health y
 	docker compose exec -T api python -m seed
 	@echo "INCLULAB-AI listo: Frontend en http://localhost:3000 | API en http://localhost:8000/docs"
 
+endif
+
+# ==============================================================================
+# Comandos comunes (macOS / Linux / Windows PowerShell)
+# ==============================================================================
 down: ## Detiene todos los servicios
 	docker compose -f $(WEB_COMPOSE) down
 	docker compose down

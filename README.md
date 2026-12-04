@@ -77,7 +77,7 @@ IncluLab/
 | `api` | `Dockerfile.api` | `8000:8000` | Ejecuta `alembic upgrade head` y levanta `uvicorn app.main:app` |
 | `ollama` | `ollama/ollama:latest` | `11434` (interno) | Servidor local de modelos LLM |
 | `web` | `Dockerfile.web` | `80` (interno) | Placeholder Caddy para el frontend en la red interna |
-| `caddy` | `caddy:2-alpine` | `80:80`, `443:443` | Reverse proxy para `inclulab.local` y `/api/*` |
+| `caddy` | `caddy:2-alpine` | `18080:80`, `18443:443` | Reverse proxy para `inclulab.local` y `/api/*` |
 | `backup-cron` | `Dockerfile.api` | — | Ejecuta `/app/scripts/backup.sh` cada 24 horas |
 
 ### Frontend prototipo (`web/docker-compose.yml`)
@@ -90,15 +90,46 @@ IncluLab/
 
 ## Inicio rápido
 
-### Opción recomendada (un solo comando con `make`)
+### Opción recomendada (un solo comando con `make` en macOS, Linux y Windows)
+
+El [Makefile](Makefile) detecta automáticamente el sistema operativo:
+- En **macOS / Linux** usa `bash`.
+- En **Windows** (`OS=Windows_NT`) usa **PowerShell** (`powershell.exe`).
 
 ```bash
+# macOS / Linux (Terminal) o Windows (PowerShell con make instalado)
 make up
 ```
 
 `make up` genera automáticamente `secrets/`, `backup/` y `.env` (si no existen), levanta el stack principal y el frontend React, espera a que la API responda en `/health` y ejecuta la carga inicial idempotente (`python -m seed`).
 
-Otros comandos útiles: `make down`, `make status`, `make logs`, `make seed`, `make backup`, `make test`, `make cov`.
+Otros comandos útiles: `make help`, `make down`, `make restart`, `make status`, `make logs`, `make seed`, `make backup`, `make test`, `make cov`.
+
+#### Uso en Windows (PowerShell)
+
+Si aún no tienes `make` en Windows, puedes instalarlo con:
+```powershell
+winget install GnuWin32.Make
+# o con Chocolatey: choco install make
+```
+Y luego ejecutar `make up` directamente en PowerShell.
+
+Si prefieres levantar en **PowerShell sin `make`**:
+```powershell
+New-Item -ItemType Directory -Force -Path secrets, backup | Out-Null
+foreach ($f in @('db_password','app_secret','gpg_passphrase')) {
+  if (-not (Test-Path "secrets\$f")) {
+    python -c "import secrets; print(secrets.token_hex(24), end='')" | Set-Content "secrets\$f" -NoNewline -Encoding Ascii
+  }
+}
+if (-not (Test-Path '.env')) {
+  $dbPass = Get-Content 'secrets\db_password' -Raw
+  "DB_PASSWORD=$dbPass`nOLLAMA_MODEL=llama3.1:8b" | Set-Content '.env' -Encoding Ascii
+}
+docker compose up -d --build
+docker compose -f web/docker-compose.yml up -d --build
+docker compose exec -T api python -m seed
+```
 
 ### Inicio manual paso a paso
 
@@ -150,7 +181,7 @@ Todos los endpoints de negocio están montados bajo `/api/v1` (además de `GET /
 - **Autenticación (`/auth`):** `POST /login`, `POST /2fa/verify`, `POST /logout`
 - **Casos (`/casos`):** `GET /`, `POST /`, `GET /{caso_id}`, `PATCH /{caso_id}/estado`, `POST /{caso_id}/consentimiento`, `POST /{caso_id}/consentimiento/revocar`, `POST /{caso_id}/reasignar`
 - **Fichas y CIF:** `GET /fichas/{caso_id}`, `PUT /fichas/{caso_id}`, `GET /fichas/{caso_id}/versiones`, `GET /cif/buscar`
-- **Entrevistas (`/entrevistas`):** `POST /{caso_id}/iniciar`, `POST /{entrevista_id}/turnos`, `POST /{entrevista_id}/pausar`, `POST /{entrevista_id}/retomar`, `POST /{entrevista_id}/terminar`, `POST /{entrevista_id}/ayuda`, `GET /{entrevista_id}/transcripcion`
+- **Entrevistas (`/entrevistas`):** `POST /{caso_id}/iniciar`, `POST /audio` (subida de audio navegador para STT), `GET /audio/{filename}` (descarga WAV TTS Piper), `POST /{entrevista_id}/turnos`, `POST /{entrevista_id}/pausar`, `POST /{entrevista_id}/retomar`, `POST /{entrevista_id}/terminar`, `POST /{entrevista_id}/ayuda`, `GET /{entrevista_id}/transcripcion`
 - **Estaciones (`/estaciones`):** `POST /registro`, `POST /{estacion_id}/heartbeat`, `GET /`, `POST /{estacion_id}/escenario/asignar`, `POST /{estacion_id}/parada`, `POST /{estacion_id}/mediciones`
 - **Perfiles (`/perfiles`):** `GET /{caso_id}`, `POST /{caso_id}/aprobar`
 - **Puestos y ajustes:** `GET /puestos`, `POST /puestos`, `GET /ajustes`

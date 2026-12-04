@@ -36,6 +36,15 @@ COPY uv.lock* ./
 # Instalar dependencias de producción
 RUN uv pip install --system --no-cache-dir ".[ia]"
 
+# Descargar modelo local Piper TTS en español (RF-15, RF-18, RNF-06)
+ENV PIPER_MODEL_PATH=/models/piper/es_ES-davefx-medium.onnx
+ENV PIPER_OUTPUT_DIR=/tmp/inclulab_tts
+RUN mkdir -p /models/piper /tmp/inclulab_tts && \
+    curl -fsSL "https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_ES/davefx/medium/es_ES-davefx-medium.onnx" \
+      -o /models/piper/es_ES-davefx-medium.onnx && \
+    curl -fsSL "https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_ES/davefx/medium/es_ES-davefx-medium.onnx.json" \
+      -o /models/piper/es_ES-davefx-medium.onnx.json
+
 # Copiar código de aplicación
 COPY app/ ./app/
 COPY seed/ ./seed/

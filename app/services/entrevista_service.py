@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from pathlib import Path
 from uuid import UUID
 
 from sqlmodel import Session, select
@@ -23,9 +24,24 @@ from app.schemas.entrevista import (
     TurnoCreateRequest,
     TurnoCreateResponse,
 )
-from app.services import ia_service, stt_service
+from app.services import ia_service, stt_service, tts_service
 from app.services.auditoria_helper import registrar_auditoria
 from app.services.filtro_prohibido import filtrar_preguntas
+
+
+def _build_pregunta_item(pregunta: PreguntaBanco, modalidad: str) -> PreguntaItem:
+    """Construye PreguntaItem y sintetiza audio local con Piper si la modalidad es voz."""
+    audio_url: str | None = None
+    if modalidad == ModalidadEntrevista.VOZ.value:
+        tts_res = tts_service.sintetizar_texto(pregunta.texto_original)
+        if tts_res.generado and tts_res.audio_path:
+            audio_url = f"/api/v1/entrevistas/audio/{Path(tts_res.audio_path).name}"
+    return PreguntaItem(
+        pregunta_id=pregunta.id,
+        texto=pregunta.texto_original,
+        fase=_enum_str(pregunta.fase),
+        audio_url=audio_url,
+    )
 
 _ORDEN_FASES = [
     FasePregunta.APERTURA.value,
@@ -88,11 +104,7 @@ def iniciar_entrevista(
 
     preguntas = _preguntas_ordenadas_permitidas(db)
     primera = (
-        PreguntaItem(
-            pregunta_id=preguntas[0].id,
-            texto=preguntas[0].texto_original,
-            fase=_enum_str(preguntas[0].fase),
-        )
+        _build_pregunta_item(preguntas[0], payload.modalidad)
         if preguntas
         else None
     )
@@ -162,13 +174,10 @@ def registrar_turno(
     respondidas = set(turnos_previos) | {payload.pregunta_id}
 
     siguiente = None
+    modalidad_str = _enum_str(entrevista.modalidad)
     for p in _preguntas_ordenadas_permitidas(db):
         if p.id not in respondidas:
-            siguiente = PreguntaItem(
-                pregunta_id=p.id,
-                texto=p.texto_original,
-                fase=_enum_str(p.fase),
-            )
+            siguiente = _build_pregunta_item(p, modalidad_str)
             break
 
     registrar_auditoria(
