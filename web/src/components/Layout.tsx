@@ -1,17 +1,19 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
+  BarChart3,
   Briefcase,
   ChevronRight,
   ClipboardList,
-  FileText,
   LayoutDashboard,
+  Lightbulb,
   LogOut,
   Menu,
-  Mic,
   MonitorSmartphone,
   PanelLeftClose,
   PanelLeftOpen,
+  ScrollText,
+  Users,
   X,
 } from "lucide-react";
 import { useAuth } from "../auth";
@@ -24,22 +26,38 @@ const principal = [
   { to: "/", texto: "Panel", Icono: LayoutDashboard, end: true },
   { to: "/casos", texto: "Casos", Icono: ClipboardList, end: false },
   { to: "/puestos", texto: "Puestos", Icono: Briefcase, end: false },
+  { to: "/estaciones", texto: "Estaciones", Icono: MonitorSmartphone, end: false },
+  { to: "/ajustes", texto: "Ajustes razonables", Icono: Lightbulb, end: false },
 ];
 
-const proximamente = [
-  { Icono: Mic, texto: "Entrevistas" },
-  { Icono: MonitorSmartphone, texto: "Estaciones" },
-  { Icono: FileText, texto: "Informes" },
+const administracion = [
+  { to: "/estadisticas", texto: "Estadísticas", Icono: BarChart3, roles: ["coordinador", "admin"] },
+  { to: "/usuarios", texto: "Usuarios", Icono: Users, roles: ["admin"] },
+  { to: "/auditoria", texto: "Auditoría", Icono: ScrollText, roles: ["admin"] },
 ];
+
+
+const SUBPAGINAS: Record<string, string> = {
+  ficha: "Ficha funcional (CIF)",
+  entrevista: "Entrevista",
+  perfil: "Perfil",
+  compatibilidad: "Compatibilidad",
+  informe: "Informe",
+};
 
 function migas(ruta: string): { texto: string; to?: string }[] {
-  if (ruta.startsWith("/casos/") && ruta.endsWith("/ficha")) {
-    const base = ruta.replace(/\/ficha$/, "");
-    return [{ texto: "Casos", to: "/casos" }, { texto: "Caso", to: base }, { texto: "Ficha funcional (CIF)" }];
+  const m = ruta.match(/^(\/casos\/[^/]+)\/([a-z]+)$/);
+  if (m && SUBPAGINAS[m[2]]) {
+    return [{ texto: "Casos", to: "/casos" }, { texto: "Caso", to: m[1] }, { texto: SUBPAGINAS[m[2]] }];
   }
   if (ruta.startsWith("/casos/")) return [{ texto: "Casos", to: "/casos" }, { texto: "Detalle del caso" }];
   if (ruta === "/casos") return [{ texto: "Casos" }];
   if (ruta === "/puestos") return [{ texto: "Puestos" }];
+  if (ruta === "/estaciones") return [{ texto: "Estaciones" }];
+  if (ruta === "/ajustes") return [{ texto: "Ajustes razonables" }];
+  if (ruta === "/estadisticas") return [{ texto: "Estadísticas" }];
+  if (ruta === "/usuarios") return [{ texto: "Usuarios" }];
+  if (ruta === "/auditoria") return [{ texto: "Auditoría" }];
   return [{ texto: "Panel" }];
 }
 
@@ -49,6 +67,18 @@ export default function Layout() {
   const [movil, setMovil] = useState(false);
   const { pathname } = useLocation();
   const ruta = migas(pathname);
+
+  // Título de la pestaña y foco al cambiar de pantalla (accesibilidad)
+  const primera = useRef(true);
+  useEffect(() => {
+    document.title = `${ruta[ruta.length - 1].texto} · INCLULAB-AI`;
+    if (primera.current) {
+      primera.current = false;
+      return;
+    }
+    window.scrollTo(0, 0);
+    document.getElementById("contenido")?.focus({ preventScroll: true });
+  }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Cierra el menú móvil al navegar y con Escape
   useEffect(() => setMovil(false), [pathname]);
@@ -101,14 +131,20 @@ export default function Layout() {
             </NavLink>
           ))}
 
-          <p className="nav-titulo">Próximamente</p>
-          {proximamente.map(({ Icono, texto }) => (
-            <span key={texto} className="nav-item nav-off" aria-disabled="true" title={compacto ? texto : undefined}>
-              <Icono size={19} aria-hidden="true" />
-              <span className="nav-texto">{texto}</span>
-              <span className="nav-pronto nav-texto">Pronto</span>
-            </span>
-          ))}
+          {administracion.some((a) => usuario && a.roles.includes(usuario.rol)) && (
+            <>
+              <p className="nav-titulo">Administración</p>
+              {administracion
+                .filter((a) => usuario && a.roles.includes(usuario.rol))
+                .map(({ to, texto, Icono }) => (
+                  <NavLink key={to} to={to} className="nav-item" title={compacto ? texto : undefined}>
+                    <Icono size={19} aria-hidden="true" />
+                    <span className="nav-texto">{texto}</span>
+                  </NavLink>
+                ))}
+            </>
+          )}
+
         </nav>
 
         <div className="lateral-pie">
@@ -171,6 +207,10 @@ export default function Layout() {
         <main id="contenido" className="contenido" tabIndex={-1}>
           <Outlet />
         </main>
+        <footer className="pie-pagina">
+          <span>INCLULAB-AI · Inclusión laboral con apoyo de IA</span>
+          <span>La IA propone; el especialista decide.</span>
+        </footer>
       </div>
     </div>
   );

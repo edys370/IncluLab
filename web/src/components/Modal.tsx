@@ -5,6 +5,8 @@ type Props = { titulo: string; onClose: () => void; children: ReactNode };
 
 export default function Modal({ titulo, onClose, children }: Props) {
   const ref = useRef<HTMLDivElement>(null);
+  const cerrar = useRef(onClose);
+  cerrar.current = onClose; // evita re-ejecutar el efecto (y robar el foco) en cada render
 
   useEffect(() => {
     const previo = document.activeElement as HTMLElement | null;
@@ -12,7 +14,7 @@ export default function Modal({ titulo, onClose, children }: Props) {
     foco?.focus();
 
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") cerrar.current();
       if (e.key === "Tab" && ref.current) {
         const items = ref.current.querySelectorAll<HTMLElement>(
           'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
@@ -34,7 +36,7 @@ export default function Modal({ titulo, onClose, children }: Props) {
       document.removeEventListener("keydown", onKey);
       previo?.focus();
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <div className="modal-fondo" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>

@@ -1,20 +1,33 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { Plus, Search, Trash2 } from "lucide-react";
 import { api } from "../api";
+import { useAuth } from "../auth";
 import type { Puesto } from "../types";
+import { etiqueta } from "../components/Datos";
+import Modal from "../components/Modal";
 import { Cargando, ErrorMsg, Vacio } from "../components/Estado";
 
+type Fila = { dim: string; nivel: string };
+
 export default function Puestos() {
+  const { usuario } = useAuth();
+  const puedeCrear = usuario?.rol === "coordinador" || usuario?.rol === "admin";
   const [puestos, setPuestos] = useState<Puesto[] | null>(null);
   const [error, setError] = useState("");
+  const [aviso, setAviso] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
   const [buscar, setBuscar] = useState("");
+  const [nuevo, setNuevo] = useState(false);
+  const [codigo, setCodigo] = useState("");
+  const [nombre, setNombre] = useState("");
+  const [fuente, setFuente] = useState("");
+  const [filas, setFilas] = useState<Fila[]>([{ dim: "", nivel: "50" }]);
 
   const cargar = useCallback(async () => {
     setError("");
     try {
       setPuestos(await api<Puesto[]>("/puestos"));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Error al cargar");
+      setError(e instanceof Error ? e.message : "No se pudo cargar el catálogo");
     }
   }, []);
 
@@ -30,14 +43,49 @@ export default function Puestos() {
     [puestos, buscar]
   );
 
+  async function crear(e: FormEvent) {
+    e.preventDefault();
+    const demandas: Record<string, number> = {};
+    for (const f of filas) {
+      const k = f.dim.trim().toLowerCase().replace(/\s+/g, "_");
+      const n = Number(f.nivel);
+      if (k && !Number.isNaN(n)) demandas[k] = Math.max(0, Math.min(100, n));
+    }
+    try {
+      await api("/puestos", {
+        method: "POST",
+        body: { codigo: codigo.trim(), nombre: nombre.trim(), demandas, fuente: fuente.trim() || null },
+      });
+      setNuevo(false);
+      setCodigo("");
+      setNombre("");
+      setFuente("");
+      setFilas([{ dim: "", nivel: "50" }]);
+      setAviso({ tipo: "ok", texto: "Puesto agregado al catálogo." });
+      await cargar();
+    } catch (err) {
+      setAviso({ tipo: "error", texto: err instanceof Error ? err.message : "No se pudo crear el puesto" });
+      setNuevo(false);
+    }
+  }
+
   return (
     <>
       <header className="cabecera">
         <div>
           <h1>Catálogo de puestos</h1>
-          <p className="suave">Puestos de trabajo y las demandas funcionales de cada uno.</p>
+          <p className="suave">Puestos de trabajo y lo que cada uno exige a la persona.</p>
         </div>
+        {puedeCrear && (
+          <button className="btn btn-primario" onClick={() => setNuevo(true)}>
+            <Plus size={16} aria-hidden="true" /> Nuevo puesto
+          </button>
+        )}
       </header>
+
+      <div aria-live="polite">
+        {aviso && <div className={`alerta ${aviso.tipo === "ok" ? "alerta-ok" : "alerta-error"}`}>{aviso.texto}</div>}
+      </div>
 
       <section className="tarjeta">
         <div className="filtros">
@@ -54,6 +102,7 @@ export default function Puestos() {
               onChange={(e) => setBuscar(e.target.value)}
             />
           </div>
+          {puestos && <span className="contador suave">{visibles.length} puestos</span>}
         </div>
 
         {error && <ErrorMsg mensaje={error} onReintentar={cargar} />}
@@ -63,36 +112,109 @@ export default function Puestos() {
             titulo={puestos.length === 0 ? "El catálogo está vacío" : "Sin resultados"}
             texto={
               puestos.length === 0
-                ? "Coordinación cargará los puestos para el pilotaje (mínimo 30)."
+                ? puedeCrear
+                  ? "Agrega el primer puesto con el botón «Nuevo puesto»."
+                  : "Coordinación aún no ha cargado puestos."
                 : "Prueba con otro término."
             }
           />
         )}
         {visibles.length > 0 && (
           <ul className="rejilla-puestos">
-            {visibles.map((p) => (
-              <li key={p.id} className="puesto">
-                <div className="puesto-cab">
-                  <h3>{p.nombre}</h3>
-                  <span className="codigo">{p.codigo}</span>
-                </div>
-                <div className="chips">
-                  {Object.entries(p.demandas).length === 0 && <span className="suave">Sin demandas definidas</span>}
-                  {Object.entries(p.demandas).map(([k, v]) => (
-                    <span key={k} className="chip">
-                      {k.replace(/_/g, " ")}: <strong>{String(v)}</strong>
+            {visibles.map((p) => {
+              const demandas = Object.entries(p.demandas);
+              return (
+                <li key={p.id} className="puesto">
+                  <div className="puesto-cab">
+                    <h3>{p.nombre}</h3>
+                    <span className="codigo">{p.codigo}</span>
+                  </div>
+                  {demandas.length === 0 ? (
+                    <span className="suave">Sin demandas definidas</span>
+                  ) : (
+                    <ul className="demandas">
+                      {demandas.map(([k, v]) => (
+                        <li key={k}>
+                          <span>{etiqueta(k)}</span>
+                          {typeof v === "number" ? (
+                            <>
+                              <span className="barra-pista" aria-hidden="true">
+                                <span className="barra-relleno" style={{ width: `${Math.max(0, Math.min(100, v))}%` }} />
+                              </span>
+                              <strong>{v}</strong>
+                            </>
+                          ) : (
+                            <strong className="demanda-texto">{String(v)}</strong>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <div className="puesto-pie">
+                    <span className={`badge ${p.estado === "activo" ? "b-verde" : "b-gris"}`}>
+                      {etiqueta(p.estado)}
                     </span>
-                  ))}
-                </div>
-                <div className="puesto-pie">
-                  <span className={`badge ${p.estado === "activo" ? "b-verde" : "b-gris"}`}>{p.estado}</span>
-                  {p.fuente && <span className="suave">Fuente: {p.fuente}</span>}
-                </div>
-              </li>
-            ))}
+                    {p.fuente && <span className="suave">Fuente: {p.fuente}</span>}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
+
+      {nuevo && (
+        <Modal titulo="Nuevo puesto" onClose={() => setNuevo(false)}>
+          <form onSubmit={crear}>
+            <label htmlFor="p-cod">Código</label>
+            <input id="p-cod" type="text" required value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="Ej.: PUE-031" />
+            <label htmlFor="p-nom">Nombre del puesto</label>
+            <input id="p-nom" type="text" required value={nombre} onChange={(e) => setNombre(e.target.value)} />
+            <label htmlFor="p-fuente">Fuente de la información (opcional)</label>
+            <input id="p-fuente" type="text" value={fuente} onChange={(e) => setFuente(e.target.value)} />
+            <fieldset>
+              <legend>Demandas del puesto (0 a 100)</legend>
+              {filas.map((f, i) => (
+                <div key={i} className="fila-form">
+                  <input
+                    aria-label={`Dimensión ${i + 1}`}
+                    placeholder="Ej.: manipulación fina"
+                    value={f.dim}
+                    onChange={(e) => setFilas(filas.map((x, j) => (j === i ? { ...x, dim: e.target.value } : x)))}
+                  />
+                  <input
+                    aria-label={`Nivel exigido ${i + 1}`}
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={f.nivel}
+                    onChange={(e) => setFilas(filas.map((x, j) => (j === i ? { ...x, nivel: e.target.value } : x)))}
+                  />
+                  <button
+                    type="button"
+                    className="icono"
+                    aria-label={`Quitar dimensión ${i + 1}`}
+                    onClick={() => setFilas(filas.length > 1 ? filas.filter((_, j) => j !== i) : filas)}
+                  >
+                    <Trash2 size={16} aria-hidden="true" />
+                  </button>
+                </div>
+              ))}
+              <button type="button" className="btn btn-fantasma btn-pequeno" onClick={() => setFilas([...filas, { dim: "", nivel: "50" }])}>
+                <Plus size={14} aria-hidden="true" /> Agregar dimensión
+              </button>
+            </fieldset>
+            <div className="modal-pie">
+              <button type="button" className="btn btn-fantasma" onClick={() => setNuevo(false)}>
+                Cancelar
+              </button>
+              <button type="submit" className="btn btn-primario" disabled={!codigo.trim() || !nombre.trim()}>
+                Guardar puesto
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </>
   );
 }

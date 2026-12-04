@@ -1,8 +1,14 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { AlertCircle, Eye, EyeOff, ShieldCheck, Accessibility, BrainCircuit } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { AlertCircle, Eye, EyeOff, ShieldCheck, Accessibility, BrainCircuit, ClipboardCheck, MessagesSquare, BarChart3 } from "lucide-react";
 import { useAuth } from "../auth";
 import Logo from "../components/Logo";
 import AccesibilidadMenu from "../components/AccesibilidadMenu";
+
+const FUNCIONES = [
+  { Icono: ClipboardCheck, titulo: "Ficha funcional", texto: "Basada en la CIF de la OMS, con calificadores y versiones." },
+  { Icono: MessagesSquare, titulo: "Entrevista simulada", texto: "Una IA adapta la forma de preguntar a cada persona." },
+  { Icono: BarChart3, titulo: "Compatibilidad explicable", texto: "Puestos sugeridos con brechas y ajustes razonables." },
+];
 
 export default function Login() {
   const { login } = useAuth();
@@ -11,13 +17,6 @@ export default function Login() {
   const [ver, setVer] = useState(false);
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
-  const [api, setApi] = useState<"comprobando" | "ok" | "error">("comprobando");
-
-  useEffect(() => {
-    fetch("/health")
-      .then((r) => setApi(r.ok ? "ok" : "error"))
-      .catch(() => setApi("error"));
-  }, []);
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
@@ -34,22 +33,38 @@ export default function Login() {
 
   return (
     <div className="login">
-      <section className="login-hero" aria-hidden="true">
+      <section className="login-hero" aria-label="Presentación de INCLULAB-AI">
         <Logo oscuro />
-        <h1>Evaluación funcional y compatibilidad laboral con apoyo de IA</h1>
-        <p>
-          Registra casos, completa la ficha funcional y obtén perfiles y ajustes razonables. La IA propone; el
-          especialista decide.
-        </p>
-        <ul>
+        <div className="login-hero-cuerpo">
+          <p className="etiqueta-hero">Inclusión laboral con apoyo de IA</p>
+          <h1>De la evaluación funcional al puesto de trabajo adecuado</h1>
+          <p className="login-lead">
+            Una sola plataforma para conocer las capacidades de cada persona, encontrar los puestos que mejor encajan y
+            definir los ajustes razonables que necesita. La IA propone; el especialista decide.
+          </p>
+          <ul className="login-funciones">
+            {FUNCIONES.map(({ Icono, titulo, texto }) => (
+              <li key={titulo}>
+                <span className="login-funcion-icono" aria-hidden="true">
+                  <Icono size={20} />
+                </span>
+                <span>
+                  <strong>{titulo}</strong>
+                  <span>{texto}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <ul className="login-garantias">
           <li>
-            <ShieldCheck size={18} /> Datos sensibles protegidos, sin servicios externos
+            <ShieldCheck size={16} aria-hidden="true" /> Datos protegidos dentro del laboratorio
           </li>
           <li>
-            <Accessibility size={18} /> Diseñado para ser accesible por teclado y lector de pantalla
+            <Accessibility size={16} aria-hidden="true" /> Accesible por teclado y lector de pantalla
           </li>
           <li>
-            <BrainCircuit size={18} /> Resultados explicables y aprobados por el especialista
+            <BrainCircuit size={16} aria-hidden="true" /> Cada resultado es revisado por un especialista
           </li>
         </ul>
       </section>
@@ -59,8 +74,11 @@ export default function Login() {
           <AccesibilidadMenu />
         </div>
         <form className="login-form" onSubmit={enviar} noValidate>
-          <h2>Iniciar sesión</h2>
-          <p className="suave">Ingresa con tu cuenta institucional.</p>
+          <div className="login-marca-movil">
+            <Logo />
+          </div>
+          <h2>Bienvenido</h2>
+          <p className="suave">Ingresa con tu cuenta para continuar.</p>
 
           {error && (
             <div className="alerta alerta-error" role="alert">
@@ -69,7 +87,7 @@ export default function Login() {
             </div>
           )}
 
-          <label htmlFor="email">Correo</label>
+          <label htmlFor="email">Correo electrónico</label>
           <input
             id="email"
             type="email"
@@ -77,7 +95,7 @@ export default function Login() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="usuario@inclulab.local"
+            placeholder="nombre@inclulab.local"
           />
 
           <label htmlFor="password">Contraseña</label>
@@ -105,11 +123,8 @@ export default function Login() {
             {enviando ? "Ingresando..." : "Ingresar"}
           </button>
 
-          <p className={`api-estado api-${api}`} role="status">
-            <span className="punto" aria-hidden="true" />
-            {api === "comprobando" && "Comprobando conexión con la API..."}
-            {api === "ok" && "API en línea"}
-            {api === "error" && "API sin conexión"}
+          <p className="login-pie suave">
+            ¿Problemas para ingresar? Contacta al administrador de tu laboratorio.
           </p>
         </form>
       </main>

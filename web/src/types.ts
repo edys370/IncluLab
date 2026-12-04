@@ -59,3 +59,14 @@ export const SIGUIENTE: Record<string, string | null> = {
   Entrega: null,
   Revocado: null,
 };
+
+export type Pregunta = { pregunta_id: string; texto: string; fase: string };
+export type Estacion = {
+  id: string;
+  nombre: string;
+  ip: string;
+  estado: string;
+  ultimo_heartbeat: string | null;
+  version_agente: string | null;
+};
+export type Rol = "especialista" | "coordinador" | "admin";

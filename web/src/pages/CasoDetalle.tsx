@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Check, ChevronRight, ClipboardList, FileSignature, ShieldOff } from "lucide-react";
+import { ArrowLeft, BarChart3, Check, ChevronRight, ClipboardList, FileSignature, FileText, MessageSquare, ShieldOff, UserRound } from "lucide-react";
 import { api } from "../api";
 import { fechaHora } from "../format";
 import { FLUJO, REVOCADO, SIGUIENTE, type CasoDetalle as Detalle } from "../types";
@@ -115,11 +115,28 @@ export default function CasoDetalle() {
           <h2>Acciones</h2>
           {revocado && <p className="suave">Este caso ya no admite acciones.</p>}
           {!revocado && (
-            <p>
-              <Link to={`/casos/${id}/ficha`} className="btn btn-fantasma">
-                <ClipboardList size={16} aria-hidden="true" /> Ficha funcional (CIF)
+            <nav className="modulos" aria-label="Módulos de la evaluación">
+              <Link to={`/casos/${id}/ficha`} className="modulo">
+                <ClipboardList size={20} aria-hidden="true" />
+                <span>Ficha funcional (CIF)</span>
               </Link>
-            </p>
+              <Link to={`/casos/${id}/entrevista`} className="modulo">
+                <MessageSquare size={20} aria-hidden="true" />
+                <span>Entrevista simulada</span>
+              </Link>
+              <Link to={`/casos/${id}/perfil`} className="modulo">
+                <UserRound size={20} aria-hidden="true" />
+                <span>Perfil funcional-laboral</span>
+              </Link>
+              <Link to={`/casos/${id}/compatibilidad`} className="modulo">
+                <BarChart3 size={20} aria-hidden="true" />
+                <span>Compatibilidad</span>
+              </Link>
+              <Link to={`/casos/${id}/informe`} className="modulo">
+                <FileText size={20} aria-hidden="true" />
+                <span>Informe</span>
+              </Link>
+            </nav>
           )}
 
           {caso.estado === "Registrado" && (
@@ -134,7 +151,7 @@ export default function CasoDetalle() {
           {!revocado && caso.estado !== "Registrado" && siguiente && (
             <>
               <p className="suave">
-                Siguiente paso: <strong>{siguiente}</strong>. En esta versión de prueba el avance se hace manualmente.
+                Siguiente paso: <strong>{siguiente}</strong>. Avanza cuando hayas confirmado que el paso actual está completo.
               </p>
               <button className="btn btn-primario" onClick={() => avanzar(siguiente)} disabled={trabajando}>
                 Avanzar a "{siguiente}" <ChevronRight size={16} aria-hidden="true" />
