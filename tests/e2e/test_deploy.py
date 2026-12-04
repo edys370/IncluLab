@@ -17,7 +17,7 @@ import time
 import pytest
 import requests
 
-BASE_URL = "http://localhost:18000"
+BASE_URL = "http://localhost:8000"
 CADDY_URL = "http://localhost:18080"  # Caddy en puerto 18080
 
 
