@@ -74,8 +74,9 @@ def test_web_uses_expose_without_colliding_with_caddy() -> None:
         _extract_host_port(p) for p in (caddy.get("ports") or [])
     }
 
-    assert "80" in caddy_host_ports
+    assert "18080" in caddy_host_ports
     assert "80" not in web_host_ports
+    assert "18080" not in web_host_ports
     assert "80" in [str(p) for p in (web.get("expose") or [])]
 
 
@@ -142,10 +143,17 @@ def test_compose_defines_and_mounts_secrets() -> None:
 
 
 def test_compose_api_exposes_8000() -> None:
-    """Valida que el servicio api publique el puerto 8000:8000."""
+    """Valida que el servicio api publique el puerto 18000:8000 y web/front use 13000:80."""
     compose = _load_compose()
     api_ports = [str(p) for p in (compose["services"]["api"].get("ports") or [])]
-    assert "8000:8000" in api_ports
+    assert "18000:8000" in api_ports
+
+    web_compose = yaml.safe_load((REPO_ROOT / "web/docker-compose.yml").read_text(encoding="utf-8"))
+    front_ports = [str(p) for p in (web_compose["services"]["front"].get("ports") or [])]
+    assert "13000:80" in front_ports
+
+    nginx_conf = (REPO_ROOT / "web/nginx.conf").read_text(encoding="utf-8")
+    assert "host.docker.internal:18000" in nginx_conf
 
 
 def test_compose_ollama_has_no_mandatory_nvidia_driver() -> None:
