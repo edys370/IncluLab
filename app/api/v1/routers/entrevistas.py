@@ -1,10 +1,14 @@
 """Router de entrevista simulada adaptativa (RF-12..RF-18)."""
 
+import os
+from pathlib import Path
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
+from fastapi.responses import FileResponse
 
 from app.core.deps import get_db, require_role
+from app.core.errors import InclulabError
 from app.schemas.entrevista import (
     AyudaRequest,
     AyudaResponse,
@@ -18,6 +22,27 @@ from app.schemas.entrevista import (
 from app.services import entrevista_service
 
 router = APIRouter(prefix="/entrevistas", tags=["entrevistas"])
+
+
+@router.get(
+    "/audio/{filename}",
+    status_code=status.HTTP_200_OK,
+    summary="Descargar audio TTS generado localmente para la entrevista",
+)
+def obtener_audio_tts(
+    filename: str,
+    current_user=Depends(require_role("especialista", "coordinador", "admin")),
+):
+    """Sirve un archivo WAV generado localmente por Piper dentro de PIPER_OUTPUT_DIR."""
+    if Path(filename).name != filename or not filename.endswith(".wav"):
+        raise InclulabError("audio_invalido", "Nombre de archivo de audio inválido", 400)
+
+    output_dir = Path(os.getenv("PIPER_OUTPUT_DIR", "/tmp/inclulab_tts")).resolve()
+    target = (output_dir / filename).resolve()
+    if target.parent != output_dir or not target.is_file():
+        raise InclulabError("audio_no_encontrado", "Audio TTS no encontrado", 404)
+
+    return FileResponse(path=str(target), media_type="audio/wav", filename=filename)
 
 
 @router.post(

@@ -14,6 +14,7 @@ class PreguntaItem(BaseModel):
     pregunta_id: UUID
     texto: str
     fase: str
+    audio_url: str | None = None
 
 
 class EntrevistaIniciarResponse(BaseModel):

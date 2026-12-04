@@ -105,7 +105,7 @@ def test_iniciar_entrevista_texto_no_invoca_tts(
 
 
 def test_endpoint_audio_tts_sirve_wav_y_bloquea_path_traversal(
-    client, auth_headers, tmp_path, monkeypatch
+    client, auth_headers, seeded_db, tmp_path, monkeypatch
 ) -> None:
     """GET /api/v1/entrevistas/audio/{filename} sirve WAV locales y rechaza rutas inválidas."""
     monkeypatch.setenv("PIPER_OUTPUT_DIR", str(tmp_path))
