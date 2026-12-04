@@ -42,9 +42,9 @@ IncluLab/
 ├── web/                      # Frontend React + TypeScript + Vite
 │   ├── src/pages/            # Login, Dashboard, Casos, CasoDetalle, Puestos
 │   ├── src/components/       # Layout, Logo, Modal, Badge, Estado
-│   ├── nginx.conf            # Proxy inverso /api/ y /health -> host.docker.internal:8000
+│   ├── nginx.conf            # Proxy inverso /api/ y /health -> host.docker.internal:18000
 │   ├── Dockerfile            # Build multi-stage (Node 20 -> Nginx Alpine)
-│   └── docker-compose.yml    # Servicio front en puerto 3000
+│   └── docker-compose.yml    # Servicio front en puerto 13000
 ├── tests/                    # Suite pytest: unit/, integration/ y e2e/
 ├── docs/
 │   ├── operacion/            # manual_instalacion.md, manual_usuario.md
@@ -74,17 +74,17 @@ IncluLab/
 | Servicio | Imagen / Build | Puerto(s) | Descripción |
 | :--- | :--- | :--- | :--- |
 | `postgres` | `postgres:15-alpine` | `5432` (interno) | Base de datos `inclulab` (usa secreto `db_password`) |
-| `api` | `Dockerfile.api` | `8000:8000` | Ejecuta `alembic upgrade head` y levanta `uvicorn app.main:app` |
+| `api` | `Dockerfile.api` | `18000:8000` | Ejecuta `alembic upgrade head` y levanta `uvicorn app.main:app` |
 | `ollama` | `ollama/ollama:latest` | `11434` (interno) | Servidor local de modelos LLM |
 | `web` | `Dockerfile.web` | `80` (interno) | Placeholder Caddy para el frontend en la red interna |
-| `caddy` | `caddy:2-alpine` | `80:80`, `443:443` | Reverse proxy para `inclulab.local` y `/api/*` |
+| `caddy` | `caddy:2-alpine` | `18080:80`, `18443:443` | Reverse proxy para `inclulab.local` y `/api/*` |
 | `backup-cron` | `Dockerfile.api` | — | Ejecuta `/app/scripts/backup.sh` cada 24 horas |
 
 ### Frontend prototipo (`web/docker-compose.yml`)
 
 | Servicio | Build | Puerto | Descripción |
 | :--- | :--- | :--- | :--- |
-| `front` | `web/Dockerfile` | `3000:80` | Sirve la SPA compilada en Nginx y proxifica `/api/` y `/health` al puerto `8000` del host |
+| `front` | `web/Dockerfile` | `13000:80` | Sirve la SPA compilada en Nginx y proxifica `/api/` y `/health` al puerto `18000` del host |
 
 ---
 
@@ -148,7 +148,7 @@ docker compose exec -T api python -m seed
 # Stack principal (PostgreSQL, API, Ollama, Caddy, backup-cron)
 docker compose up -d --build
 
-# Frontend React en puerto 3000
+# Frontend React en puerto 13000
 docker compose -f web/docker-compose.yml up -d --build
 
 # Cargar usuarios y datos iniciales (idempotente)
@@ -158,12 +158,12 @@ docker compose exec -T api python -m seed
 Verificación rápida:
 
 ```bash
-curl http://localhost:8000/health   # {"status":"ok"}
-curl http://localhost:3000/health   # {"status":"ok"}
+curl http://localhost:18000/health   # {"status":"ok"}
+curl http://localhost:13000/health   # {"status":"ok"}
 ```
 
-- **Frontend:** `http://localhost:3000`
-- **API / OpenAPI:** `http://localhost:8000/docs`
+- **Frontend:** `http://localhost:13000`
+- **API / OpenAPI:** `http://localhost:18000/docs`
 
 ### Usuarios iniciales (`python -m seed`)
 
@@ -196,7 +196,7 @@ Todos los endpoints de negocio están montados bajo `/api/v1` (además de `GET /
 ```bash
 cd web
 npm install
-npm run dev       # Servidor Vite en http://localhost:5173 (proxy a http://localhost:8000)
+npm run dev       # Servidor Vite en http://localhost:5173 (proxy a http://localhost:18000)
 npm run build     # Verificación TypeScript (tsc --noEmit) + build de producción
 ```
 
