@@ -6,6 +6,12 @@ from uuid import UUID
 from pydantic import BaseModel
 
 
+class AudioUploadResponse(BaseModel):
+    audio_path: str
+    filename: str
+    size_bytes: int
+
+
 class EntrevistaIniciarRequest(BaseModel):
     modalidad: str
 

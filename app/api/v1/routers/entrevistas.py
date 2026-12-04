@@ -1,15 +1,17 @@
 """Router de entrevista simulada adaptativa (RF-12..RF-18)."""
 
 import os
+import uuid
 from pathlib import Path
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, File, UploadFile, status
 from fastapi.responses import FileResponse
 
 from app.core.deps import get_db, require_role
 from app.core.errors import InclulabError
 from app.schemas.entrevista import (
+    AudioUploadResponse,
     AyudaRequest,
     AyudaResponse,
     EntrevistaEstadoResponse,
@@ -22,6 +24,44 @@ from app.schemas.entrevista import (
 from app.services import entrevista_service
 
 router = APIRouter(prefix="/entrevistas", tags=["entrevistas"])
+
+_ALLOWED_AUDIO_EXTS = {".wav", ".webm", ".ogg", ".mp3", ".m4a"}
+
+
+@router.post(
+    "/audio",
+    response_model=AudioUploadResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Subir audio grabado en navegador para transcripción STT",
+)
+async def subir_audio_entrevista(
+    file: UploadFile = File(...),
+    current_user=Depends(require_role("especialista", "coordinador", "admin")),
+):
+    """Guarda localmente un audio de respuesta para pasarlo luego a /turnos (RNF-06)."""
+    ext = Path(file.filename or "").suffix.lower()
+    if ext not in _ALLOWED_AUDIO_EXTS:
+        raise InclulabError(
+            "audio_extension_invalida",
+            f"Extensión de audio no permitida: '{ext or 'vacía'}'",
+            400,
+        )
+
+    content = await file.read()
+    if not content:
+        raise InclulabError("audio_vacio", "El archivo de audio está vacío", 400)
+
+    upload_dir = Path(os.getenv("STT_UPLOAD_DIR", "/tmp/inclulab_stt")).resolve()
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    safe_name = f"stt_{uuid.uuid4().hex}{ext}"
+    target = upload_dir / safe_name
+    target.write_bytes(content)
+
+    return AudioUploadResponse(
+        audio_path=str(target),
+        filename=safe_name,
+        size_bytes=len(content),
+    )
 
 
 @router.get(
