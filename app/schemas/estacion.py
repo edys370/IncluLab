@@ -59,3 +59,11 @@ class MedicionesRequest(BaseModel):
 
 class MedicionesResponse(BaseModel):
     guardado: bool
+
+
+class EscenarioItem(BaseModel):
+    escenario_id: UUID
+    nombre: str
+    duracion_seg: int
+    instrucciones: dict[str, Any]
+    activo: bool

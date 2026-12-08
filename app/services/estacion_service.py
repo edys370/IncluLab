@@ -15,6 +15,7 @@ from app.models.usuario import Usuario
 from app.schemas.estacion import (
     EscenarioAsignarRequest,
     EscenarioAsignarResponse,
+    EscenarioItem,
     EstacionHeartbeatResponse,
     EstacionItem,
     EstacionRegistroRequest,
@@ -28,6 +29,23 @@ from app.services.auditoria_helper import registrar_auditoria
 
 def _utcnow() -> datetime:
     return datetime.now(UTC)
+
+
+def listar_escenarios(db: Session) -> list[EscenarioItem]:
+    """Lista los escenarios activos disponibles para asignar a estaciones Jetson."""
+    escenarios = db.scalars(
+        select(Escenario).where(Escenario.activo.is_(True)).order_by(Escenario.nombre)
+    ).all()
+    return [
+        EscenarioItem(
+            escenario_id=e.id,
+            nombre=e.nombre,
+            duracion_seg=e.duracion_seg,
+            instrucciones=e.instrucciones,
+            activo=e.activo,
+        )
+        for e in escenarios
+    ]
 
 
 def _enum_str(val) -> str:
