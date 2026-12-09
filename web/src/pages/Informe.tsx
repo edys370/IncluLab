@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, BadgeCheck, FileDown } from "lucide-react";
-import { api, ApiError } from "../api";
+import { ArrowLeft, BadgeCheck, Download, FileDown } from "lucide-react";
+import { api, ApiError, descargar } from "../api";
 import Badge from "../components/Badge";
 import { Cargando, ErrorMsg, Vacio } from "../components/Estado";
 
@@ -36,6 +36,15 @@ export default function Informe() {
   useEffect(() => {
     cargar();
   }, [cargar]);
+
+  async function bajarPdf() {
+    setAviso(null);
+    try {
+      await descargar(`/informes/${id}/pdf`, `informe-${id.slice(0, 8)}.pdf`);
+    } catch (e) {
+      setAviso({ tipo: "error", texto: e instanceof Error ? e.message : "No se pudo descargar el PDF" });
+    }
+  }
 
   async function accion(ruta: string, exito: string, body?: unknown) {
     setTrabajando(true);
@@ -100,9 +109,12 @@ export default function Informe() {
               </button>
             </div>
             {informe.pdf_path && (
-              <p className="suave nota">
-                El PDF accesible está generado y guardado de forma segura en el laboratorio.
-              </p>
+              <div className="acciones-fila">
+                <button className="btn btn-fantasma" onClick={bajarPdf}>
+                  <Download size={16} aria-hidden="true" /> Descargar PDF
+                </button>
+                <p className="suave nota">El PDF accesible está listo para descargar.</p>
+              </div>
             )}
           </section>
 

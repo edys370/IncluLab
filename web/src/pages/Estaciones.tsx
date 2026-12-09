@@ -7,10 +7,12 @@ import Modal from "../components/Modal";
 import { Cargando, ErrorMsg, Vacio } from "../components/Estado";
 
 type Fila = { clave: string; valor: string };
+type Escenario = { escenario_id: string; nombre: string; duracion_seg: number; activo: boolean };
 
 export default function Estaciones() {
   const [estaciones, setEstaciones] = useState<Estacion[] | null>(null);
   const [casos, setCasos] = useState<Caso[]>([]);
+  const [escenarios, setEscenarios] = useState<Escenario[]>([]);
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
   const [ejecuciones, setEjecuciones] = useState<Record<string, string>>({});
@@ -39,6 +41,9 @@ export default function Estaciones() {
     cargar();
     api<{ items: Caso[] }>("/casos?size=100")
       .then((d) => setCasos(d.items))
+      .catch(() => undefined);
+    api<Escenario[]>("/estaciones/escenarios")
+      .then((d) => setEscenarios(d.filter((x) => x.activo)))
       .catch(() => undefined);
   }, [cargar]);
 
@@ -137,6 +142,7 @@ export default function Estaciones() {
                   className="btn btn-primario btn-pequeno"
                   onClick={() => {
                     setCasoId(casos[0]?.id ?? "");
+                    setEscenarioId(escenarios[0]?.escenario_id ?? "");
                     setAsignar(e);
                   }}
                 >
@@ -171,9 +177,19 @@ export default function Estaciones() {
                 </option>
               ))}
             </select>
-            <label htmlFor="escenario">Código del escenario</label>
-            <input id="escenario" type="text" required value={escenarioId} onChange={(e) => setEscenarioId(e.target.value)} />
-            <p className="suave nota">Indica el escenario práctico definido por INCLULAB que la persona va a realizar.</p>
+            <label htmlFor="escenario">Escenario</label>
+            {escenarios.length > 0 ? (
+              <select id="escenario" value={escenarioId} onChange={(e) => setEscenarioId(e.target.value)} required>
+                {escenarios.map((x) => (
+                  <option key={x.escenario_id} value={x.escenario_id}>
+                    {x.nombre} · {Math.round(x.duracion_seg / 60)} min
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input id="escenario" type="text" required value={escenarioId} onChange={(e) => setEscenarioId(e.target.value)} />
+            )}
+            <p className="suave nota">Escenario práctico definido por INCLULAB que la persona va a realizar.</p>
             <label className="opcion">
               <input type="checkbox" checked={video} onChange={(e) => setVideo(e.target.checked)} />
               La persona consintió guardar el video (por defecto solo se guardan mediciones)

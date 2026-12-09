@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, BarChart3, Check, ChevronRight, ClipboardList, FileSignature, FileText, MessageSquare, ShieldOff, UserRound } from "lucide-react";
+import { ArrowLeft, BarChart3, Check, ChevronRight, ClipboardList, FileSignature, FileText, MessageSquare, Repeat, ShieldOff, UserRound } from "lucide-react";
 import { api } from "../api";
+import { useAuth } from "../auth";
 import { fechaHora } from "../format";
 import { FLUJO, REVOCADO, SIGUIENTE, type CasoDetalle as Detalle } from "../types";
 import Badge from "../components/Badge";
@@ -10,12 +11,15 @@ import { Cargando, ErrorMsg } from "../components/Estado";
 
 export default function CasoDetalle() {
   const { id } = useParams();
+  const { usuario } = useAuth();
+  const puedeReasignar = usuario?.rol === "coordinador" || usuario?.rol === "admin";
   const [caso, setCaso] = useState<Detalle | null>(null);
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
   const [trabajando, setTrabajando] = useState(false);
   const [consentimiento, setConsentimiento] = useState(false);
   const [revocar, setRevocar] = useState(false);
+  const [reasignar, setReasignar] = useState(false);
 
   const cargar = useCallback(async () => {
     setError("");
@@ -161,6 +165,14 @@ export default function CasoDetalle() {
 
           {!revocado && caso.estado === "Entrega" && <p className="suave">La evaluación está completa.</p>}
 
+          {puedeReasignar && !revocado && (
+            <div className="acciones-fila">
+              <button className="btn btn-fantasma" onClick={() => setReasignar(true)} disabled={trabajando}>
+                <Repeat size={16} aria-hidden="true" /> Reasignar especialista
+              </button>
+            </div>
+          )}
+
           {puedeRevocar && (
             <div className="zona-peligro">
               <button className="btn btn-peligro" onClick={() => setRevocar(true)} disabled={trabajando}>
@@ -211,6 +223,20 @@ export default function CasoDetalle() {
         />
       )}
 
+      {reasignar && (
+        <FormReasignar
+          casoId={caso.id}
+          actual={caso.especialista_id}
+          esAdmin={usuario?.rol === "admin"}
+          onClose={() => setReasignar(false)}
+          onListo={async () => {
+            setReasignar(false);
+            setAviso({ tipo: "ok", texto: "Caso reasignado. El cambio quedó en la auditoría." });
+            await cargar();
+          }}
+        />
+      )}
+
       {revocar && (
         <Modal titulo="Revocar consentimiento" onClose={() => setRevocar(false)}>
           <p>
@@ -227,6 +253,92 @@ export default function CasoDetalle() {
         </Modal>
       )}
     </>
+  );
+}
+
+type EspecialistaOpt = { id: string; email: string; rol: string; activo: boolean };
+
+function FormReasignar({
+  casoId,
+  actual,
+  esAdmin,
+  onClose,
+  onListo,
+}: {
+  casoId: string;
+  actual: string | null;
+  esAdmin: boolean;
+  onClose: () => void;
+  onListo: () => void;
+}) {
+  const [lista, setLista] = useState<EspecialistaOpt[]>([]);
+  const [destino, setDestino] = useState("");
+  const [motivo, setMotivo] = useState("");
+  const [error, setError] = useState("");
+  const [enviando, setEnviando] = useState(false);
+
+  useEffect(() => {
+    if (!esAdmin) return;
+    api<EspecialistaOpt[]>("/admin/usuarios")
+      .then((u) => {
+        const esp = u.filter((x) => x.rol === "especialista" && x.activo && x.id !== actual);
+        setLista(esp);
+        setDestino(esp[0]?.id ?? "");
+      })
+      .catch(() => undefined);
+  }, [esAdmin, actual]);
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault();
+    setError("");
+    setEnviando(true);
+    try {
+      await api(`/casos/${casoId}/reasignar`, {
+        method: "POST",
+        body: { nuevo_especialista_id: destino.trim(), motivo: motivo.trim() },
+      });
+      onListo();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo reasignar");
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <Modal titulo="Reasignar especialista" onClose={onClose}>
+      <form onSubmit={enviar}>
+        {error && (
+          <div className="alerta alerta-error" role="alert">
+            {error}
+          </div>
+        )}
+        <label htmlFor="destino">Nuevo especialista</label>
+        {esAdmin && lista.length > 0 ? (
+          <select id="destino" value={destino} onChange={(e) => setDestino(e.target.value)} required>
+            {lista.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.email}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <>
+            <input id="destino" required value={destino} onChange={(e) => setDestino(e.target.value)} />
+            <p className="suave nota">Pega el identificador del especialista que recibirá el caso.</p>
+          </>
+        )}
+        <label htmlFor="motivo">Motivo</label>
+        <textarea id="motivo" required rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+        <div className="modal-pie">
+          <button type="button" className="btn btn-fantasma" onClick={onClose}>
+            Cancelar
+          </button>
+          <button type="submit" className="btn btn-primario" disabled={enviando || !destino.trim() || !motivo.trim()}>
+            {enviando ? "Guardando..." : "Reasignar"}
+          </button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 
