@@ -227,3 +227,12 @@ def test_ci_build_matrix_y_dockerfiles_explicitos() -> None:
         }
         assert {"Dockerfile.api", "Dockerfile.web"}.issubset(files)
 
+
+def test_dockerfile_web_compila_frontend_react() -> None:
+    """Valida que Dockerfile.web compile web/ con Node y sirva la SPA sin placeholder."""
+    dockerfile = (REPO_ROOT / "Dockerfile.web").read_text(encoding="utf-8")
+    assert "web/package.json" in dockerfile
+    assert "npm run build" in dockerfile
+    assert "/usr/share/nginx/html" in dockerfile
+    assert "Placeholder" not in dockerfile
+
