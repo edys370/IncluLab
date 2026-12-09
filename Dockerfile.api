@@ -52,6 +52,10 @@ COPY scripts/ ./scripts/
 COPY alembic.ini ./
 COPY alembic/ ./alembic/
 
+# Pre-carga offline de modelo faster-whisper (RNF-06)
+ENV WHISPER_MODEL_DIR=/models/whisper
+RUN mkdir -p /models/whisper && python scripts/preload_whisper.py || true
+
 # Puerto
 EXPOSE 8000
 

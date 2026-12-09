@@ -40,10 +40,18 @@ class FasterWhisperClient:
         model_size: str | None = None,
         device: str | None = None,
         compute_type: str | None = None,
+        model_dir: str | None = None,
+        local_files_only: bool | None = None,
     ) -> None:
         self.model_size = model_size or os.getenv("WHISPER_MODEL_SIZE", "medium")
         self.device = device or os.getenv("WHISPER_DEVICE", "auto")
         self.compute_type = compute_type or os.getenv("WHISPER_COMPUTE_TYPE", "int8")
+        self.model_dir = model_dir or os.getenv("WHISPER_MODEL_DIR", "/models/whisper")
+        self.local_files_only = (
+            local_files_only
+            if local_files_only is not None
+            else os.getenv("WHISPER_LOCAL_ONLY", "false").lower() == "true"
+        )
         self._model: Any = None
 
     def _get_model(self) -> Any:
@@ -58,8 +66,14 @@ class FasterWhisperClient:
                 self.model_size,
                 device=self.device,
                 compute_type=self.compute_type,
+                download_root=self.model_dir,
+                local_files_only=self.local_files_only,
             )
         return self._model
+
+    def preload(self) -> Any:
+        """Descarga o carga previamente el modelo Whisper para operación offline (RNF-06)."""
+        return self._get_model()
 
     def transcribe(
         self,
