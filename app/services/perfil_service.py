@@ -28,6 +28,51 @@ def _utcnow() -> datetime:
     return datetime.now(UTC)
 
 
+def _calcular_puntaje_entrevista(turnos: list[EntrevistaTurno]) -> int:
+    """Calcula puntaje 0-100 a partir de turnos respondidos y resumidos en entrevista."""
+    scores: list[int] = []
+    for turno in turnos:
+        tiene_respuesta = bool((turno.transcript or turno.respuesta_texto or "").strip())
+        tiene_resumen = bool((turno.resumen or "").strip())
+        if tiene_respuesta and tiene_resumen:
+            scores.append(100)
+        elif tiene_respuesta:
+            scores.append(75)
+        else:
+            scores.append(0)
+    return max(0, min(100, round(sum(scores) / len(scores))))
+
+
+def _calcular_puntaje_estacion(ejecuciones: list[EstacionEjecucion]) -> int:
+    """Calcula puntaje 0-100 a partir de mediciones reales y estado de cada ejecución."""
+    scores: list[int] = []
+    for ej in ejecuciones:
+        med = ej.mediciones or {}
+        if "aciertos" in med:
+            aciertos = max(0.0, float(med.get("aciertos") or 0))
+            errores = max(0.0, float(med.get("errores") or 0))
+            if "errores" in med or "total" in med:
+                total = max(1.0, float(med.get("total") or (aciertos + errores)))
+                scores.append(min(100, round((aciertos / total) * 100)))
+            else:
+                scores.append(min(100, round(min(aciertos, 10.0) * 10)))
+        elif "fps_promedio" in med or "frames_procesados" in med:
+            fps = float(med.get("fps_promedio") or 0)
+            frames = int(med.get("frames_procesados") or 0)
+            if fps >= 15:
+                scores.append(min(100, round(60 + fps)))
+            elif fps > 0:
+                scores.append(70)
+            elif frames > 0:
+                scores.append(75)
+            else:
+                scores.append(50)
+        else:
+            estado_str = ej.estado.value if hasattr(ej.estado, "value") else str(ej.estado)
+            scores.append(80 if estado_str == "completada" else (50 if estado_str == "detenida" else 60))
+    return max(0, min(100, round(sum(scores) / len(scores))))
+
+
 def _integrar_dimensiones(db: Session, caso_id: UUID) -> dict:
     """Integra ficha CIF + entrevistas + estaciones con trazabilidad a fuente (RF-26)."""
     dimensiones: dict[str, dict] = {}
@@ -60,7 +105,7 @@ def _integrar_dimensiones(db: Session, caso_id: UUID) -> dict:
             )
         if turnos:
             dimensiones["comunicacion_entrevista"] = {
-                "valor": 80,
+                "valor": _calcular_puntaje_entrevista(turnos),
                 "fuente": "entrevista",
                 "turnos_count": len(turnos),
             }
@@ -70,7 +115,7 @@ def _integrar_dimensiones(db: Session, caso_id: UUID) -> dict:
     ).all()
     if ejecuciones:
         dimensiones["desempeno_estacion"] = {
-            "valor": 85,
+            "valor": _calcular_puntaje_estacion(ejecuciones),
             "fuente": "estacion_jetson",
             "ejecuciones_count": len(ejecuciones),
         }

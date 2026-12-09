@@ -182,11 +182,11 @@ Todos los endpoints de negocio están montados bajo `/api/v1` (además de `GET /
 - **Casos (`/casos`):** `GET /`, `POST /`, `GET /{caso_id}`, `PATCH /{caso_id}/estado`, `POST /{caso_id}/consentimiento`, `POST /{caso_id}/consentimiento/revocar`, `POST /{caso_id}/reasignar`
 - **Fichas y CIF:** `GET /fichas/{caso_id}`, `PUT /fichas/{caso_id}`, `GET /fichas/{caso_id}/versiones`, `GET /cif/buscar`
 - **Entrevistas (`/entrevistas`):** `POST /{caso_id}/iniciar`, `POST /audio` (subida de audio navegador para STT), `GET /audio/{filename}` (descarga WAV TTS Piper), `POST /{entrevista_id}/turnos`, `POST /{entrevista_id}/pausar`, `POST /{entrevista_id}/retomar`, `POST /{entrevista_id}/terminar`, `POST /{entrevista_id}/ayuda`, `GET /{entrevista_id}/transcripcion`
-- **Estaciones (`/estaciones`):** `POST /registro`, `POST /{estacion_id}/heartbeat`, `GET /`, `POST /{estacion_id}/escenario/asignar`, `POST /{estacion_id}/parada`, `POST /{estacion_id}/mediciones`
+- **Estaciones (`/estaciones`):** `POST /registro`, `POST /{estacion_id}/heartbeat`, `GET /`, `GET /escenarios`, `POST /{estacion_id}/escenario/asignar`, `POST /{estacion_id}/parada`, `POST /{estacion_id}/mediciones`
 - **Perfiles (`/perfiles`):** `GET /{caso_id}`, `POST /{caso_id}/aprobar`
 - **Puestos y ajustes:** `GET /puestos`, `POST /puestos`, `GET /ajustes`
 - **Compatibilidad (`/compatibilidad`):** `POST /calcular`, `GET /{caso_id}`, `POST /{compatibilidad_id}/descartar`
-- **Informes (`/informes`):** `GET /{caso_id}`, `POST /{caso_id}/generar-pdf`, `POST /{caso_id}/aprobar`
+- **Informes (`/informes`):** `GET /{caso_id}`, `POST /{caso_id}/generar-pdf`, `GET /{caso_id}/pdf`, `POST /{caso_id}/aprobar`
 - **Administración (`/admin`):** `GET /usuarios`, `POST /usuarios`, `PATCH /usuarios/{usuario_id}`, `GET /auditoria`, `GET /export.csv`, `GET /estadisticas`
 
 ---

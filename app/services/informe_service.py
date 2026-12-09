@@ -149,3 +149,19 @@ def aprobar_informe(
     db.commit()
 
     return InformeAprobarResponse(estado=EstadoInforme.APROBADO.value)
+
+
+def obtener_pdf_path(db: Session, caso_id: UUID) -> Path:
+    """Retorna la ruta del PDF generado para un caso o lanza 404 si no existe."""
+    if db.get(Caso, caso_id) is None:
+        raise InclulabError("caso_no_encontrado", "Caso no encontrado", 404)
+
+    informe = db.scalars(select(Informe).where(Informe.caso_id == caso_id)).first()
+    if informe is None or not informe.pdf_path:
+        raise InclulabError("informe_pdf_no_encontrado", "El informe aún no tiene PDF generado", 404)
+
+    target = Path(informe.pdf_path)
+    if not target.is_file():
+        raise InclulabError("informe_pdf_no_encontrado", "Archivo PDF no encontrado", 404)
+
+    return target

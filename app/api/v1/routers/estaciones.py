@@ -8,6 +8,7 @@ from app.core.deps import get_current_user, get_db, require_role
 from app.schemas.estacion import (
     EscenarioAsignarRequest,
     EscenarioAsignarResponse,
+    EscenarioItem,
     EstacionHeartbeatResponse,
     EstacionItem,
     EstacionRegistroRequest,
@@ -49,6 +50,20 @@ def heartbeat_estacion(
 ):
     """Actualiza el último heartbeat de la estación y la mantiene online."""
     return estacion_service.registrar_heartbeat(db=db, estacion_id=estacion_id)
+
+
+@router.get(
+    "/escenarios",
+    response_model=list[EscenarioItem],
+    status_code=status.HTTP_200_OK,
+    summary="Listar escenarios disponibles",
+)
+def listar_escenarios(
+    current_user=Depends(require_role("especialista", "coordinador", "admin")),
+    db=Depends(get_db),
+):
+    """Lista el catálogo de escenarios activos para asignar a estaciones Jetson."""
+    return estacion_service.listar_escenarios(db=db)
 
 
 @router.get(

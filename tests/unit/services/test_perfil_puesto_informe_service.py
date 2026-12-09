@@ -77,12 +77,12 @@ def test_perfil_integracion_fuentes_con_trazabilidad(session, seeded_db, monkeyp
         "ficha_version": 1,
     }
     assert perfil.dimensiones["comunicacion_entrevista"] == {
-        "valor": 80,
+        "valor": 75,
         "fuente": "entrevista",
         "turnos_count": 1,
     }
     assert perfil.dimensiones["desempeno_estacion"] == {
-        "valor": 85,
+        "valor": 90,
         "fuente": "estacion_jetson",
         "ejecuciones_count": 1,
     }
