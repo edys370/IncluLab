@@ -51,7 +51,7 @@ IncluLab/
 │   └── specs/                # Arquitectura, esquema BD, API backend y despliegue
 ├── docker-compose.yml        # Stack completo (postgres, api, web, ollama, caddy, backup-cron)
 ├── Dockerfile.api            # Imagen Python 3.12 + uv + alembic upgrade head + uvicorn
-├── Dockerfile.web            # Placeholder Caddy para web mientras se integra al stack raíz
+├── Dockerfile.web            # Build multi-stage React + Vite (web/) servido con Nginx Alpine
 ├── Caddyfile                 # Proxy inverso HTTPS local (inclulab.local)
 └── pyproject.toml            # Dependencias Python, pytest, coverage y ruff
 ```
@@ -76,7 +76,7 @@ IncluLab/
 | `postgres` | `postgres:15-alpine` | `5432` (interno) | Base de datos `inclulab` (usa secreto `db_password`) |
 | `api` | `Dockerfile.api` | `8000:8000` | Ejecuta `alembic upgrade head` y levanta `uvicorn app.main:app` |
 | `ollama` | `ollama/ollama:latest` | `11434` (interno) | Servidor local de modelos LLM |
-| `web` | `Dockerfile.web` | `80` (interno) | Placeholder Caddy para el frontend en la red interna |
+| `web` | `Dockerfile.web` | `80` (interno) | Frontend React + Vite compilado en Nginx detrás de Caddy |
 | `caddy` | `caddy:2-alpine` | `18080:80`, `18443:443` | Reverse proxy para `inclulab.local` y `/api/*` |
 | `backup-cron` | `Dockerfile.api` | — | Ejecuta `/app/scripts/backup.sh` cada 24 horas |
 
