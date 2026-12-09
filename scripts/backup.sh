@@ -5,7 +5,7 @@
 
 set -e
 
-BACKUP_DIR="/backup"
+BACKUP_DIR="${BACKUP_DIR:-/backup}"
 DATE=$(date +%Y%m%d_%H%M%S)
 DUMP_FILE="${BACKUP_DIR}/inclulab_${DATE}.dump"
 ENC_FILE="${DUMP_FILE}.gpg"

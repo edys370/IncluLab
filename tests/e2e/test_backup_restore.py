@@ -67,8 +67,15 @@ class TestBackupExecutes:
 
     def test_backup_sh_executes(self):
         """scripts/backup.sh debe ejecutarse sin errores y crear .dump.gpg."""
-        # Ejecutar script de backup
-        rc, out, err = _run_command(["bash", "-c", "scripts/backup.sh"])
+        rc_chk, out_chk, _ = _run_command(
+            ["docker", "inspect", "-f", "{{.State.Running}}", "inclulab-backup-cron-1"]
+        )
+        if rc_chk != 0 or out_chk.strip() != "true":
+            pytest.skip("Contenedor inclulab-backup-cron-1 no está activo")
+
+        rc, out, err = _run_command(
+            ["docker", "exec", "inclulab-backup-cron-1", "/app/scripts/backup.sh"]
+        )
         assert rc == 0, f"backup.sh falló (rc={rc}): {err}"
 
         # Verificar que se creó al menos un archivo .dump.gpg
@@ -88,8 +95,8 @@ class TestBackupChecksum:
     def test_backup_checksum_consistency(self):
         """SHA256 del dump y .dump.gpg deben coincidir (cifrado simétrico determinista)."""
         dump, gpg = _find_latest_backup()
-        if not dump or not gpg:
-            pytest.skip("No hay backups disponibles para verificar checksum")
+        if not dump or not gpg or not os.path.exists(dump):
+            pytest.skip("No hay par .dump/.dump.gpg disponible para verificar checksum")
 
         # Para GPG simétrico con --batch, el resultado puede variar entre ejecuciones
         # por timestamp/nounce. La verificación real es que el archivo cifrado
@@ -127,14 +134,23 @@ class TestRestorePreservesAuditTrail:
             pytest.skip("No hay backups disponibles para restaurar")
 
         # Descifrar a archivo temporal
+        restore_container = "inclulab_restore_test"
         with tempfile.NamedTemporaryFile(suffix=".dump", delete=False) as tmp:
             decrypted_path = tmp.name
 
         try:
+            passphrase = os.getenv("GPG_PASSPHRASE")
+            if not passphrase:
+                secret_file = os.path.join(BASE_DIR, "secrets", "gpg_passphrase")
+                if os.path.exists(secret_file):
+                    with open(secret_file, encoding="utf-8") as sf:
+                        passphrase = sf.read().strip()
+            passphrase = passphrase or "test"
+
             # Descifrar
             rc, out, err = _run_command([
                 "gpg", "--batch", "--yes",
-                "--passphrase", os.getenv("GPG_PASSPHRASE", "test"),
+                "--passphrase", passphrase,
                 "-d", gpg
             ])
             assert rc == 0, f"Descifrado falló: {err}"
@@ -143,14 +159,13 @@ class TestRestorePreservesAuditTrail:
             with open(decrypted_path, "wb") as f:
                 f.write(subprocess.run(
                     ["gpg", "--batch", "--yes",
-                     "--passphrase", os.getenv("GPG_PASSPHRASE", "test"),
+                     "--passphrase", passphrase,
                      "-d", gpg],
                     capture_output=True
                 ).stdout)
 
             # Restaurar en una instancia temporal de postgres (via docker compose)
             # Usamos un contenedor efímero para no contaminar el entorno de desarrollo
-            restore_container = "inclulab_restore_test"
             subprocess.run(["docker", "rm", "-f", restore_container], capture_output=True)
 
             # Levantar postgres temporal

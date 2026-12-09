@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 
 import yaml
@@ -26,6 +27,7 @@ def _extract_host_port(port_spec: str | int | dict) -> str | None:
         published = port_spec.get("published")
         return str(published) if published is not None else None
     raw = str(port_spec).split("/", maxsplit=1)[0]
+    raw = re.sub(r"\$\{[^:}]+:-([^}]+)\}", r"\1", raw)
     parts = raw.split(":")
     if len(parts) == 2:
         return parts[0]
