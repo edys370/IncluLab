@@ -9,6 +9,7 @@ from sqlmodel import Session, select
 from app.core.security import verify_password
 from app.models.caso import Caso
 from app.models.entrevista import PreguntaBanco
+from app.models.estacion import Escenario
 from app.models.puesto import AjusteRazonable, Puesto
 from app.models.usuario import Usuario
 from seed import load_datos_minimos, load_usuarios_iniciales
@@ -38,6 +39,27 @@ def test_usuarios_iniciales_tienen_hash_argon2_valido() -> None:
         assert verify_password("testpass123", u["password_hash"])
 
 
+def test_datos_minimos_cumple_pilotaje_y_escenarios() -> None:
+    """Valida que datos_minimos.json tenga >= 30 puestos (RF-29) y >= 3 escenarios activos."""
+    datos = load_datos_minimos()
+    assert len(datos["puestos"]) >= 30
+    escenarios = datos["escenarios"]
+    assert len(escenarios) >= 3
+    campos_requeridos = {
+        "nombre",
+        "duracion_seg",
+        "instrucciones",
+        "mediciones",
+        "reglas_seguridad",
+        "version",
+        "activo",
+    }
+    activos = [e for e in escenarios if e.get("activo") is True]
+    assert len(activos) >= 3
+    for escenario in escenarios:
+        assert campos_requeridos.issubset(escenario.keys())
+
+
 def test_seed_all_idempotente(session: Session) -> None:
     """Valida que seed_all inserte datos iniciales y sea idempotente al re-ejecutar."""
     from seed.__main__ import seed_all
@@ -54,4 +76,7 @@ def test_seed_all_idempotente(session: Session) -> None:
     assert len(session.execute(select(Puesto)).scalars().all()) == len(datos["puestos"])
     assert len(session.execute(select(AjusteRazonable)).scalars().all()) == len(
         datos["ajustes_razonables"]
+    )
+    assert len(session.execute(select(Escenario)).scalars().all()) == len(
+        datos["escenarios"]
     )
