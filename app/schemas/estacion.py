@@ -67,3 +67,21 @@ class EscenarioItem(BaseModel):
     duracion_seg: int
     instrucciones: dict[str, Any]
     activo: bool
+
+
+class EscenarioCreateRequest(BaseModel):
+    nombre: str
+    instrucciones: dict[str, Any]
+    duracion_seg: int
+    mediciones: dict[str, Any] = {}
+    reglas_seguridad: dict[str, Any] | None = None
+    activo: bool = True
+
+
+class EscenarioUpdateRequest(BaseModel):
+    nombre: str | None = None
+    instrucciones: dict[str, Any] | None = None
+    duracion_seg: int | None = None
+    mediciones: dict[str, Any] | None = None
+    reglas_seguridad: dict[str, Any] | None = None
+    activo: bool | None = None

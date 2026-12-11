@@ -25,6 +25,14 @@ class PuestoCreateRequest(BaseModel):
     fuente: str | None = None
 
 
+class PuestoPatchRequest(BaseModel):
+    nombre: str | None = None
+    demandas: dict[str, Any] | None = None
+    condiciones_entorno: dict[str, Any] | None = None
+    fuente: str | None = None
+    estado: str | None = None
+
+
 class AjusteRazonableItem(BaseModel):
     id: UUID
     dimension: str
@@ -33,6 +41,32 @@ class AjusteRazonableItem(BaseModel):
     costo_estimado: str | None = None
     referencia: str | None = None
     activo: bool
+
+
+class AjusteCreateRequest(BaseModel):
+    dimension: str
+    limitacion: str
+    descripcion: str
+    costo_estimado: str | None = None
+    referencia: str | None = None
+    activo: bool = True
+
+
+class OnetImportItem(BaseModel):
+    onet_code: str
+    title: str
+    skills: dict[str, Any] = {}
+    abilities: dict[str, Any] = {}
+    work_context: dict[str, Any] = {}
+
+
+class OnetImportRequest(BaseModel):
+    items: list[OnetImportItem]
+
+
+class OnetImportResponse(BaseModel):
+    importados: int
+    puestos: list[PuestoItem]
 
 
 class CompatibilidadCalcularRequest(BaseModel):

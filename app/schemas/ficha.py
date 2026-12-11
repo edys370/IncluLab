@@ -48,3 +48,9 @@ class CifBuscarItem(BaseModel):
     codigo: str
     descripcion: str
     dominio: str
+
+
+class CifCodigoCreateRequest(BaseModel):
+    codigo: str
+    descripcion: str
+    dominio: str

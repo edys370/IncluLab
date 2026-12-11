@@ -8,7 +8,9 @@ from app.core.deps import get_current_user, get_db, require_role
 from app.schemas.estacion import (
     EscenarioAsignarRequest,
     EscenarioAsignarResponse,
+    EscenarioCreateRequest,
     EscenarioItem,
+    EscenarioUpdateRequest,
     EstacionHeartbeatResponse,
     EstacionItem,
     EstacionRegistroRequest,
@@ -64,6 +66,41 @@ def listar_escenarios(
 ):
     """Lista el catálogo de escenarios activos para asignar a estaciones Jetson."""
     return estacion_service.listar_escenarios(db=db)
+
+
+@router.post(
+    "/escenarios",
+    response_model=EscenarioItem,
+    status_code=status.HTTP_201_CREATED,
+    summary="Crear escenario de estación",
+)
+def crear_escenario(
+    payload: EscenarioCreateRequest,
+    current_user=Depends(require_role("coordinador", "admin")),
+    db=Depends(get_db),
+):
+    """Crea un nuevo escenario de evaluación física en consola (RF-19)."""
+    return estacion_service.crear_escenario(
+        db=db, payload=payload, usuario=current_user
+    )
+
+
+@router.patch(
+    "/escenarios/{escenario_id}",
+    response_model=EscenarioItem,
+    status_code=status.HTTP_200_OK,
+    summary="Actualizar escenario de estación",
+)
+def actualizar_escenario(
+    escenario_id: UUID,
+    payload: EscenarioUpdateRequest,
+    current_user=Depends(require_role("coordinador", "admin")),
+    db=Depends(get_db),
+):
+    """Actualiza parámetros o estado activo de un escenario (RF-19)."""
+    return estacion_service.actualizar_escenario(
+        db=db, escenario_id=escenario_id, payload=payload, usuario=current_user
+    )
 
 
 @router.get(

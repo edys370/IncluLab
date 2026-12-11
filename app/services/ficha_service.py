@@ -9,11 +9,17 @@ from sqlmodel import Session, select
 
 from app.core.errors import InclulabError
 from app.models.caso import Caso
-from app.models.enums import TipoFactorEntorno, TipoInteresLaboral
+from app.models.contenido import ContenidoVersion
+from app.models.enums import (
+    TipoContenidoVersion,
+    TipoFactorEntorno,
+    TipoInteresLaboral,
+)
 from app.models.ficha import FactorEntorno, FichaFuncional, InteresLaboral
 from app.models.usuario import Usuario
 from app.schemas.ficha import (
     CifBuscarItem,
+    CifCodigoCreateRequest,
     FactorEntornoSchema,
     FichaResponse,
     FichaUpdateRequest,
@@ -190,16 +196,107 @@ def listar_versiones(
     ]
 
 
+def obtener_esquema_cif(db: Session) -> list[CifBuscarItem]:
+    """Retorna el catálogo CIF activo combinando CATALOGO_CIF base y códigos dinámicos (RF-11)."""
+    catalogo = [CifBuscarItem(**item) for item in CATALOGO_CIF]
+    version_activa = db.scalars(
+        select(ContenidoVersion)
+        .where(
+            ContenidoVersion.tipo == TipoContenidoVersion.ESQUEMA_FICHA.value,
+            ContenidoVersion.activo.is_(True),
+        )
+        .order_by(ContenidoVersion.version.desc())
+    ).first()
+    if version_activa is not None:
+        codigos_extra = (version_activa.datos or {}).get("codigos") or []
+        existentes = {c.codigo for c in catalogo}
+        for raw in codigos_extra:
+            if isinstance(raw, dict) and raw.get("codigo") not in existentes:
+                catalogo.append(
+                    CifBuscarItem(
+                        codigo=str(raw["codigo"]),
+                        descripcion=str(raw.get("descripcion", "")),
+                        dominio=str(raw.get("dominio", "general")),
+                    )
+                )
+                existentes.add(str(raw["codigo"]))
+    return catalogo
+
+
+def agregar_codigo_cif(
+    db: Session, payload: CifCodigoCreateRequest, usuario: Usuario
+) -> CifBuscarItem:
+    """Agrega un código CIF al esquema dinámico versionado sin tocar código fuente (RF-11)."""
+    codigo_norm = payload.codigo.strip()
+    catalogo_actual = obtener_esquema_cif(db)
+    if any(item.codigo.lower() == codigo_norm.lower() for item in catalogo_actual):
+        raise InclulabError(
+            "cif_duplicado",
+            f"El código CIF '{codigo_norm}' ya existe en el catálogo",
+            409,
+        )
+
+    ultima = db.scalars(
+        select(ContenidoVersion)
+        .where(ContenidoVersion.tipo == TipoContenidoVersion.ESQUEMA_FICHA.value)
+        .order_by(ContenidoVersion.version.desc())
+    ).first()
+    nueva_version = (ultima.version + 1) if ultima else 1
+
+    codigos_previos: list[dict[str, str]] = []
+    if ultima is not None:
+        raw_prev = (ultima.datos or {}).get("codigos") or []
+        codigos_previos = [dict(c) for c in raw_prev if isinstance(c, dict)]
+
+    nuevo_item = {
+        "codigo": codigo_norm,
+        "descripcion": payload.descripcion.strip(),
+        "dominio": payload.dominio.strip(),
+    }
+    codigos_previos.append(nuevo_item)
+
+    anteriores = db.scalars(
+        select(ContenidoVersion).where(
+            ContenidoVersion.tipo == TipoContenidoVersion.ESQUEMA_FICHA.value,
+            ContenidoVersion.activo.is_(True),
+        )
+    ).all()
+    for ant in anteriores:
+        ant.activo = False
+        db.add(ant)
+
+    nueva_cfg = ContenidoVersion(
+        tipo=TipoContenidoVersion.ESQUEMA_FICHA,
+        version=nueva_version,
+        datos={"codigos": codigos_previos},
+        activo=True,
+    )
+    db.add(nueva_cfg)
+    db.flush()
+
+    registrar_auditoria(
+        db,
+        usuario_id=usuario.id,
+        accion="agregar_codigo_cif",
+        entidad="contenido_version",
+        entidad_id=nueva_cfg.id,
+        detalle={"codigo": codigo_norm, "version": nueva_version},
+    )
+    db.commit()
+
+    return CifBuscarItem(**nuevo_item)
+
+
 def buscar_cif(db: Session, query: str) -> list[CifBuscarItem]:
     """Busca códigos CIF en español por código, descripción o dominio."""
     q = query.strip().lower()
     if not q:
         return []
-    resultados = [
-        CifBuscarItem(**item)
-        for item in CATALOGO_CIF
-        if q in item["codigo"].lower()
-        or q in item["descripcion"].lower()
-        or q in item["dominio"].lower()
+    catalogo = obtener_esquema_cif(db)
+    return [
+        item
+        for item in catalogo
+        if q in item.codigo.lower()
+        or q in item.descripcion.lower()
+        or q in item.dominio.lower()
     ]
-    return resultados

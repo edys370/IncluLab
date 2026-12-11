@@ -15,7 +15,9 @@ from app.models.usuario import Usuario
 from app.schemas.estacion import (
     EscenarioAsignarRequest,
     EscenarioAsignarResponse,
+    EscenarioCreateRequest,
     EscenarioItem,
+    EscenarioUpdateRequest,
     EstacionHeartbeatResponse,
     EstacionItem,
     EstacionRegistroRequest,
@@ -46,6 +48,96 @@ def listar_escenarios(db: Session) -> list[EscenarioItem]:
         )
         for e in escenarios
     ]
+
+
+def crear_escenario(
+    db: Session,
+    payload: EscenarioCreateRequest,
+    usuario: Usuario,
+) -> EscenarioItem:
+    """Crea un escenario de estación física en el catálogo (RF-19)."""
+    escenario = Escenario(
+        nombre=payload.nombre,
+        instrucciones=payload.instrucciones,
+        duracion_seg=payload.duracion_seg,
+        mediciones=payload.mediciones,
+        reglas_seguridad=payload.reglas_seguridad,
+        version=1,
+        activo=payload.activo,
+    )
+    db.add(escenario)
+    db.flush()
+
+    registrar_auditoria(
+        db,
+        usuario_id=usuario.id,
+        accion="crear_escenario",
+        entidad="escenario",
+        entidad_id=escenario.id,
+        detalle={"nombre": payload.nombre},
+    )
+    db.commit()
+    db.refresh(escenario)
+    return EscenarioItem(
+        escenario_id=escenario.id,
+        nombre=escenario.nombre,
+        duracion_seg=escenario.duracion_seg,
+        instrucciones=escenario.instrucciones,
+        activo=escenario.activo,
+    )
+
+
+def actualizar_escenario(
+    db: Session,
+    escenario_id: UUID,
+    payload: EscenarioUpdateRequest,
+    usuario: Usuario,
+) -> EscenarioItem:
+    """Actualiza un escenario existente o su estado activo/inactivo (RF-19)."""
+    escenario = db.get(Escenario, escenario_id)
+    if escenario is None:
+        raise InclulabError("escenario_no_encontrado", "Escenario no encontrado", 404)
+
+    cambios: dict[str, object] = {}
+    if payload.nombre is not None:
+        escenario.nombre = payload.nombre
+        cambios["nombre"] = payload.nombre
+    if payload.instrucciones is not None:
+        escenario.instrucciones = payload.instrucciones
+        cambios["instrucciones"] = True
+    if payload.duracion_seg is not None:
+        escenario.duracion_seg = payload.duracion_seg
+        cambios["duracion_seg"] = payload.duracion_seg
+    if payload.mediciones is not None:
+        escenario.mediciones = payload.mediciones
+        cambios["mediciones"] = True
+    if payload.reglas_seguridad is not None:
+        escenario.reglas_seguridad = payload.reglas_seguridad
+        cambios["reglas_seguridad"] = True
+    if payload.activo is not None:
+        escenario.activo = payload.activo
+        cambios["activo"] = payload.activo
+
+    escenario.version += 1
+    db.add(escenario)
+
+    registrar_auditoria(
+        db,
+        usuario_id=usuario.id,
+        accion="actualizar_escenario",
+        entidad="escenario",
+        entidad_id=escenario.id,
+        detalle=cambios,
+    )
+    db.commit()
+    db.refresh(escenario)
+    return EscenarioItem(
+        escenario_id=escenario.id,
+        nombre=escenario.nombre,
+        duracion_seg=escenario.duracion_seg,
+        instrucciones=escenario.instrucciones,
+        activo=escenario.activo,
+    )
 
 
 def _enum_str(val) -> str:
