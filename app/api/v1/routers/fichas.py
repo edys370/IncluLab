@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Query, status
 from app.core.deps import get_db, require_role
 from app.schemas.ficha import (
     CifBuscarItem,
+    CifCodigoCreateRequest,
     FichaResponse,
     FichaUpdateRequest,
     FichaVersionItem,
@@ -79,3 +80,34 @@ def buscar_cif(
 ):
     """Busca códigos CIF por descripción en español (full-text search)."""
     return ficha_service.buscar_cif(db=db, query=q)
+
+
+@router.get(
+    "/cif/esquema",
+    response_model=list[CifBuscarItem],
+    status_code=status.HTTP_200_OK,
+    summary="Obtener esquema dinámico de códigos CIF",
+)
+def obtener_esquema_cif(
+    current_user=Depends(require_role("especialista", "coordinador", "admin")),
+    db=Depends(get_db),
+):
+    """Retorna catálogo CIF activo combinando catálogo base y códigos dinámicos (RF-11)."""
+    return ficha_service.obtener_esquema_cif(db=db)
+
+
+@router.post(
+    "/cif/codigos",
+    response_model=CifBuscarItem,
+    status_code=status.HTTP_201_CREATED,
+    summary="Agregar código CIF al esquema dinámico",
+)
+def agregar_codigo_cif(
+    payload: CifCodigoCreateRequest,
+    current_user=Depends(require_role("coordinador", "admin")),
+    db=Depends(get_db),
+):
+    """Agrega un nuevo código CIF al esquema dinámico versionado (RF-11)."""
+    return ficha_service.agregar_codigo_cif(
+        db=db, payload=payload, usuario=current_user
+    )

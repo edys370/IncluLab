@@ -69,6 +69,7 @@ class TipoContenidoVersion(str, Enum):
     PUESTO = "puesto"
     AJUSTE = "ajuste"
     PESO = "peso"
+    ESQUEMA_FICHA = "esquema_ficha"
 
 
 class EstadoEstacion(str, Enum):
