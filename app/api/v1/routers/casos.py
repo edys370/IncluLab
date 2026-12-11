@@ -14,6 +14,7 @@ from app.schemas.caso import (
     CasoListResponse,
     CasoReasignarRequest,
     CasoReasignarResponse,
+    EspecialistaDisponibleItem,
 )
 from app.schemas.consentimiento import (
     ConsentimientoCreate,
@@ -63,6 +64,20 @@ def crear_caso(
 ):
     """Crea un nuevo caso asignando código seudónimo en estado Registrado."""
     return caso_service.crear_caso(db=db, payload=payload, usuario=current_user)
+
+
+@router.get(
+    "/especialistas",
+    response_model=list[EspecialistaDisponibleItem],
+    status_code=status.HTTP_200_OK,
+    summary="Listar especialistas activos disponibles",
+)
+def listar_especialistas(
+    current_user=Depends(require_role("especialista", "coordinador", "admin")),
+    db=Depends(get_db),
+):
+    """Lista especialistas activos para asignación y reasignación de casos (RF-05)."""
+    return caso_service.listar_especialistas_activos(db=db)
 
 
 @router.get(

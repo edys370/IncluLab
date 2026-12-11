@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import FileResponse
 
 from app.core.deps import get_db, require_role
@@ -42,11 +42,14 @@ def obtener_informe(
 )
 def generar_pdf(
     caso_id: UUID,
+    formato: str = Query(default="estandar"),
     current_user=Depends(require_role("especialista", "coordinador", "admin")),
     db=Depends(get_db),
 ):
-    """Genera el PDF accesible (compatible NVDA) mediante WeasyPrint."""
-    return informe_service.generar_pdf(db=db, caso_id=caso_id, usuario=current_user)
+    """Genera el PDF accesible (estándar o lectura_facil) mediante WeasyPrint."""
+    return informe_service.generar_pdf(
+        db=db, caso_id=caso_id, usuario=current_user, formato=formato
+    )
 
 
 @router.get(
@@ -56,15 +59,19 @@ def generar_pdf(
 )
 def descargar_pdf(
     caso_id: UUID,
+    formato: str = Query(default="estandar"),
     current_user=Depends(require_role("especialista", "coordinador", "admin")),
     db=Depends(get_db),
 ):
     """Sirve el archivo PDF generado del informe para descarga/vista previa en navegador."""
-    pdf_path = informe_service.obtener_pdf_path(db=db, caso_id=caso_id)
+    pdf_path = informe_service.obtener_pdf_path(
+        db=db, caso_id=caso_id, formato=formato
+    )
+    suffix = "_lectura_facil" if formato == "lectura_facil" else ""
     return FileResponse(
         path=str(pdf_path),
         media_type="application/pdf",
-        filename=f"informe_{caso_id}.pdf",
+        filename=f"informe_{caso_id}{suffix}.pdf",
     )
 
 

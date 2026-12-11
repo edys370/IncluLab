@@ -71,3 +71,8 @@ class CasoReasignarResponse(BaseModel):
     caso_id: UUID
     especialista_id: UUID
     auditado_en: datetime
+
+
+class EspecialistaDisponibleItem(BaseModel):
+    id: UUID
+    email: str
