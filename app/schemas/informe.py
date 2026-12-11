@@ -12,6 +12,7 @@ class InformeResponse(BaseModel):
     perfil_id: UUID
     estado: str
     contenido_html: str | None = None
+    contenido_lectura_facil_html: str | None = None
     pdf_path: str | None = None
 
 

@@ -12,6 +12,7 @@ from app.core.deps import get_db, require_role
 from app.core.errors import InclulabError
 from app.schemas.entrevista import (
     AudioUploadResponse,
+    AyudaAlertaItem,
     AyudaRequest,
     AyudaResponse,
     EntrevistaEstadoResponse,
@@ -83,6 +84,36 @@ def obtener_audio_tts(
         raise InclulabError("audio_no_encontrado", "Audio TTS no encontrado", 404)
 
     return FileResponse(path=str(target), media_type="audio/wav", filename=filename)
+
+
+@router.get(
+    "/ayudas-pendientes",
+    response_model=list[AyudaAlertaItem],
+    status_code=status.HTTP_200_OK,
+    summary="Listar alertas de ayuda pendientes",
+)
+def listar_ayudas_pendientes(
+    current_user=Depends(require_role("especialista", "coordinador", "admin")),
+):
+    """Retorna alertas de ayuda activas para el panel del especialista (RF-17)."""
+    return entrevista_service.listar_ayudas_pendientes()
+
+
+@router.post(
+    "/ayudas/{alerta_id}/atender",
+    response_model=AyudaAlertaItem,
+    status_code=status.HTTP_200_OK,
+    summary="Marcar alerta de ayuda como atendida",
+)
+def atender_ayuda(
+    alerta_id: UUID,
+    current_user=Depends(require_role("especialista", "coordinador", "admin")),
+    db=Depends(get_db),
+):
+    """Marca una alerta de ayuda como atendida por el especialista (RF-17)."""
+    return entrevista_service.atender_ayuda(
+        db=db, alerta_id=alerta_id, usuario=current_user
+    )
 
 
 @router.post(
