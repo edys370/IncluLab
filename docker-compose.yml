@@ -109,6 +109,16 @@ services:
     networks:
       - inclulab_net
 
+  jetson:
+    profiles: ["jetson"]
+    build:
+      context: .
+      dockerfile: Dockerfile.jetson
+    environment:
+      INCLULAB_API_URL: http://api:8000
+    networks:
+      - inclulab_net
+
 secrets:
   db_password:
     file: ./secrets/db_password

@@ -1,5 +1,5 @@
 # Caddyfile - HTTPS local automático para INCLULAB-AI
-# Proxy inverso: /api/* y /health -> api:8000, resto -> web:80
+# Proxy inverso: /api/* y /health -> api:8000, /websocket/* -> jetson:8765, resto -> web:80
 
 {
     email admin@inclulab.local
@@ -9,6 +9,7 @@
 :80 {
     reverse_proxy /api/* api:8000
     reverse_proxy /health api:8000
+    reverse_proxy /websocket/* jetson:8765
     reverse_proxy web:80
 
     header {
@@ -22,6 +23,7 @@ inclulab.local {
 
     reverse_proxy /api/* api:8000
     reverse_proxy /health api:8000
+    reverse_proxy /websocket/* jetson:8765
     reverse_proxy web:80
 
     header {
