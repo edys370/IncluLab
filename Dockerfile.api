@@ -55,7 +55,7 @@ COPY alembic/ ./alembic/
 # Pre-carga offline de modelo faster-whisper (RNF-06)
 ARG PRELOAD_WHISPER=1
 ENV WHISPER_MODEL_DIR=/models/whisper
-RUN mkdir -p /models/whisper && if [ "$PRELOAD_WHISPER" = "1" ]; then python scripts/preload_whisper.py; fi
+RUN mkdir -p /models/whisper && if [ "$PRELOAD_WHISPER" = "1" ]; then PYTHONPATH=/app python scripts/preload_whisper.py; fi
 
 # Puerto
 EXPOSE 8000

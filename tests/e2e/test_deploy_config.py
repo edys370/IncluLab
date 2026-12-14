@@ -264,7 +264,7 @@ def test_dockerfile_api_preload_whisper_sin_silenciar_errores() -> None:
     dockerfile = (REPO_ROOT / "Dockerfile.api").read_text(encoding="utf-8")
     assert "ARG PRELOAD_WHISPER=1" in dockerfile
     assert "preload_whisper.py || true" not in dockerfile
-    assert 'if [ "$PRELOAD_WHISPER" = "1" ]; then python scripts/preload_whisper.py; fi' in (
+    assert 'if [ "$PRELOAD_WHISPER" = "1" ]; then PYTHONPATH=/app python scripts/preload_whisper.py; fi' in (
         dockerfile
     )
 

@@ -193,7 +193,7 @@ def test_revocar_marca_eliminacion_y_purgar_casos_revocados(session, seeded_db) 
     session.add(
         InteresLaboral(
             ficha_id=ficha.id,
-            tipo="interes",
+            tipo="texto",
             contenido="Archivo",
         )
     )
