@@ -81,8 +81,7 @@ class TestDockerComposeUpBuild:
 class TestSmokeEndpoints:
     """Validar endpoints críticos tras docker compose up."""
 
-    def test_login_endpoint(self):
-        """POST /api/v1/auth/login - válido 200."""
+    def _auth_headers(self) -> dict[str, str]:
         payload = {
             "email": "especialista@inclulab.local",
             "password": "testpass123",
@@ -90,27 +89,42 @@ class TestSmokeEndpoints:
         }
         resp = requests.post(f"{BASE_URL}/api/v1/auth/login", json=payload, timeout=10)
         assert resp.status_code == 200, f"Login falló: {resp.status_code} - {resp.text}"
+        token = resp.json()["access_token"]
+        return {"Authorization": f"Bearer {token}"}
+
+    def test_login_endpoint(self):
+        """POST /api/v1/auth/login - válido 200."""
+        headers = self._auth_headers()
+        assert headers["Authorization"].startswith("Bearer ")
 
     def test_casos_get(self):
         """GET /api/v1/casos - debería retornar lista."""
-        resp = requests.get(f"{BASE_URL}/api/v1/casos", timeout=10)
+        resp = requests.get(f"{BASE_URL}/api/v1/casos", headers=self._auth_headers(), timeout=10)
         assert resp.status_code == 200, f"GET casos falló: {resp.status_code} - {resp.text}"
 
     def test_fichas_get(self):
         """GET /api/v1/fichas/{caso_id}."""
-        # Primero creamos un caso si no existe, o usamos el que haya
-        resp = requests.get(f"{BASE_URL}/api/v1/fichas/test-case-id", timeout=10)
+        resp = requests.get(
+            f"{BASE_URL}/api/v1/fichas/00000000-0000-0000-0000-000000000000",
+            headers=self._auth_headers(),
+            timeout=10,
+        )
         # En ambiente limpio puede ser 404, lo cual es aceptable en smoke test básico
         assert resp.status_code in (200, 404), f"GET fichas inesperado: {resp.status_code}"
 
     def test_compatibilidad_calcular(self):
         """POST /api/v1/compatibilidad/calcular."""
         payload = {
-            "perfil_id": "uuid-test-minimal",
-            "puesto_id": "uuid-test-minimal",
+            "perfil_id": "00000000-0000-0000-0000-000000000000",
+            "puesto_id": "00000000-0000-0000-0000-000000000000",
             "con_ajustes": False,
         }
-        resp = requests.post(f"{BASE_URL}/api/v1/compatibilidad/calcular", json=payload, timeout=10)
+        resp = requests.post(
+            f"{BASE_URL}/api/v1/compatibilidad/calcular",
+            json=payload,
+            headers=self._auth_headers(),
+            timeout=10,
+        )
         # Puede ser 404 si no hay datos seed, lo cual es aceptable
         assert resp.status_code in (200, 404), f"Compatibilidad calcular inesperado: {resp.status_code}"
 

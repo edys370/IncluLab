@@ -147,22 +147,20 @@ class TestRestorePreservesAuditTrail:
                         passphrase = sf.read().strip()
             passphrase = passphrase or "test"
 
-            # Descifrar
-            rc, out, err = _run_command([
-                "gpg", "--batch", "--yes",
-                "--passphrase", passphrase,
-                "-d", gpg
-            ])
-            assert rc == 0, f"Descifrado falló: {err}"
-
-            # Volcar contenido descifrado al archivo temporal
-            with open(decrypted_path, "wb") as f:
-                f.write(subprocess.run(
-                    ["gpg", "--batch", "--yes",
-                     "--passphrase", passphrase,
-                     "-d", gpg],
-                    capture_output=True
-                ).stdout)
+            # Descifrar directamente a archivo binario (PGDMP no es UTF-8)
+            decrypt_res = subprocess.run(
+                [
+                    "gpg", "--batch", "--yes",
+                    "--passphrase", passphrase,
+                    "-o", decrypted_path,
+                    "-d", gpg,
+                ],
+                capture_output=True,
+                timeout=60,
+            )
+            assert decrypt_res.returncode == 0, (
+                f"Descifrado falló: {decrypt_res.stderr.decode('utf-8', errors='replace')}"
+            )
 
             # Restaurar en una instancia temporal de postgres (via docker compose)
             # Usamos un contenedor efímero para no contaminar el entorno de desarrollo
@@ -191,14 +189,30 @@ class TestRestorePreservesAuditTrail:
             else:
                 pytest.fail("Postgres temporal no quedó listo en 30s")
 
-            # Restaurar dump
-            rc, out, err = _run_command([
-                "docker", "exec", "-i", restore_container,
-                "pg_restore", "--clean", "--if-exists",
-                "-U", "inclulab", "-d", "inclulab"
-            ], timeout=300)
-            # pg_restore puede retornar warnings pero exit code 0 es éxito
-            assert rc == 0, f"pg_restore falló: {err}"
+            # Restaurar dump desde stdin binario usando pg_restore compatible con la versión de pg_dump
+            with open(decrypted_path, "rb") as dump_fh:
+                restore_res = subprocess.run(
+                    [
+                        "docker", "exec", "-i",
+                        "-e", "PGPASSWORD=inclulab_test_pass",
+                        "inclulab-backup-cron-1",
+                        "pg_restore", "--clean", "--if-exists",
+                        "--no-owner", "--no-acl",
+                        "-h", "host.docker.internal", "-p", "5433",
+                        "-U", "inclulab", "-d", "inclulab",
+                    ],
+                    stdin=dump_fh,
+                    capture_output=True,
+                    timeout=300,
+                )
+            rc = restore_res.returncode
+            err = restore_res.stderr.decode("utf-8", errors="replace").strip()
+            # pg_dump 17 emite 'SET transaction_timeout = 0;' que Postgres 15 ignora
+            only_pg17_tx_timeout = (
+                "transaction_timeout" in err
+                and "errors ignored on restore: 1" in err
+            )
+            assert rc == 0 or only_pg17_tx_timeout, f"pg_restore falló: {err}"
 
             # Verificar que la tabla auditoria existe y tiene datos
             rc, out, err = _run_command([
