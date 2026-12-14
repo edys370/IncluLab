@@ -94,9 +94,10 @@ def obtener_audio_tts(
 )
 def listar_ayudas_pendientes(
     current_user=Depends(require_role("especialista", "coordinador", "admin")),
+    db=Depends(get_db),
 ):
     """Retorna alertas de ayuda activas para el panel del especialista (RF-17)."""
-    return entrevista_service.listar_ayudas_pendientes()
+    return entrevista_service.listar_ayudas_pendientes(db=db)
 
 
 @router.post(
