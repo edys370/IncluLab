@@ -37,11 +37,11 @@ def _extract_host_port(port_spec: str | int | dict) -> str | None:
 
 
 def test_compose_has_six_required_services() -> None:
-    """Valida que docker-compose.yml defina los 6 servicios requeridos."""
+    """Valida que docker-compose.yml defina los 6 servicios base requeridos."""
     compose = _load_compose()
     services = compose.get("services", {})
     expected = {"postgres", "api", "web", "ollama", "caddy", "backup-cron"}
-    assert set(services.keys()) == expected
+    assert expected.issubset(set(services.keys()))
 
 
 def test_compose_no_duplicate_host_ports() -> None:
@@ -235,4 +235,45 @@ def test_dockerfile_web_compila_frontend_react() -> None:
     assert "npm run build" in dockerfile
     assert "/usr/share/nginx/html" in dockerfile
     assert "Placeholder" not in dockerfile
+
+
+def test_caddyfile_incluye_proxy_websocket_y_api_health() -> None:
+    """Valida que Caddyfile proxifique /websocket/* a jetson:8765 y /api/* + /health a api:8000."""
+    caddyfile = (REPO_ROOT / "Caddyfile").read_text(encoding="utf-8")
+    assert caddyfile.count("reverse_proxy /websocket/* jetson:8765") >= 2
+    assert caddyfile.count("reverse_proxy /api/* api:8000") >= 2
+    assert caddyfile.count("reverse_proxy /health api:8000") >= 2
+
+
+def test_compose_incluye_servicio_jetson_en_perfil() -> None:
+    """Valida que docker-compose.yml defina el servicio jetson bajo profiles: ['jetson']."""
+    compose = _load_compose()
+    services = compose.get("services", {})
+    assert "jetson" in services, "Falta el servicio 'jetson' en docker-compose.yml"
+    jetson = services["jetson"]
+    assert jetson.get("profiles") == ["jetson"]
+    build_cfg = jetson.get("build", {})
+    assert build_cfg.get("context") == "."
+    assert build_cfg.get("dockerfile") == "Dockerfile.jetson"
+    assert jetson.get("environment", {}).get("INCLULAB_API_URL") == "http://api:8000"
+    assert "inclulab_net" in (jetson.get("networks") or [])
+
+
+def test_dockerfile_api_preload_whisper_sin_silenciar_errores() -> None:
+    """Valida que Dockerfile.api soporte ARG PRELOAD_WHISPER=1 sin usar '|| true'."""
+    dockerfile = (REPO_ROOT / "Dockerfile.api").read_text(encoding="utf-8")
+    assert "ARG PRELOAD_WHISPER=1" in dockerfile
+    assert "preload_whisper.py || true" not in dockerfile
+    assert 'if [ "$PRELOAD_WHISPER" = "1" ]; then python scripts/preload_whisper.py; fi' in (
+        dockerfile
+    )
+
+
+def test_manual_instalacion_health_purga_y_perfil_jetson() -> None:
+    """Valida que manual_instalacion.md use /health y documente purga_worker y --profile jetson."""
+    manual = (REPO_ROOT / "docs/operacion/manual_instalacion.md").read_text(encoding="utf-8")
+    assert "/api/health" not in manual
+    assert "curl https://inclulab.local/health" in manual
+    assert "python -m app.workers.purga_worker" in manual
+    assert "--profile jetson" in manual
 

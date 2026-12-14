@@ -17,7 +17,12 @@ git clone <repo-inclulab>
 
 # Levantar stack completo
 cd inclulab
+make up
+# O directamente con Docker Compose:
 docker compose up -d --build
+
+# Levantar incluyendo el nodo Jetson (perfil opcional)
+docker compose --profile jetson up -d --build
 ```
 
 Este comando levanta los services:
@@ -25,8 +30,9 @@ Este comando levanta los services:
 - **api**: FastAPI con migraciones Alembic automáticas
 - **web**: Frontend React servido estático
 - **ollama**: Motor de IA local (GPU opcional)
-- **caddy**: Reverse proxy con HTTPS local automático
+- **caddy**: Reverse proxy con HTTPS local automático (puertos host `18080` HTTP y `18443` HTTPS por defecto)
 - **backup-cron**: Sidecar con backup diario (pg_dump + GPG + retención 7 días)
+- **jetson** (perfil `jetson`): Agente de estación práctica basado en `Dockerfile.jetson` (WebSocket en `/websocket/*`)
 
 ## 3. Verificación de estado
 
@@ -39,7 +45,9 @@ docker compose ps
 
 # Comprobar salud desde el host
 curl https://inclulab.local/health
-curl https://inclulab.local/api/health
+# O usando los puertos por defecto de Caddy (18080 / 18443):
+curl http://localhost:18080/health
+curl -k https://localhost:18443/health
 ```
 
 ## 4. Comandos de operación
@@ -47,7 +55,12 @@ curl https://inclulab.local/api/health
 ### 4.1 Levantar stack
 
 ```bash
+make up
+# O manualmente:
 docker compose up -d --build
+
+# Con agente Jetson (perfil opcional):
+docker compose --profile jetson up -d --build
 ```
 
 ### 4.2 Detener stack
@@ -86,10 +99,19 @@ docker compose up -d postgres
 docker exec -i <container_id> pg_restore --clean --if-exists -U inclulab -d inclulab /tmp/restored_inclulab.dump
 ```
 
+### 4.6 Worker de purga de retención (LOPDP)
+
+```bash
+python -m app.workers.purga_worker
+# O dentro del contenedor API:
+docker compose exec api python -m app.workers.purga_worker
+```
+
 ## 5. Acceso a la aplicación
 
-- Web: `https://inclulab.local`
+- Web (Caddy HTTPS / HTTP por defecto): `https://inclulab.local` (`18443` / `18080` en host)
 - API: `https://inclulab.local/api/v1`
+- WebSocket Jetson (RF-23): `wss://inclulab.local/websocket/*`
 - Documentación OpenAPI: `https://inclulab.local/docs`
 - Health: `https://inclulab.local/health`
 
