@@ -92,13 +92,19 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.api
-    entrypoint: ["sh", "-c", "while true; do /app/scripts/backup.sh || true; sleep 86400; done"]
+    entrypoint:
+      - sh
+      - -c
+      - "while true; do /app/scripts/backup.sh || true; python -m app.workers.purga_worker --dias-gracia $${PURGA_DIAS_GRACIA:-30} || true; sleep 86400; done"
     environment:
       DATABASE_URL: postgresql+psycopg://inclulab:${DB_PASSWORD:-inclulab_dev_pass}@postgres:5432/inclulab
       PGPASSWORD: ${DB_PASSWORD:-inclulab_dev_pass}
       GPG_PASSPHRASE_FILE: /run/secrets/gpg_passphrase
+      SECRET_KEY_FILE: /run/secrets/app_secret
+      PURGA_DIAS_GRACIA: ${PURGA_DIAS_GRACIA:-30}
     secrets:
       - db_password
+      - app_secret
       - gpg_passphrase
     volumes:
       - ./backup:/backup
@@ -115,7 +121,10 @@ services:
       context: .
       dockerfile: Dockerfile.jetson
     environment:
-      INCLULAB_API_URL: http://api:8000
+      API_BASE_URL: http://api:8000
+      JETSON_PORT: "8765"
+      ESTACION_NOMBRE: ${ESTACION_NOMBRE:-Jetson-Lab-01}
+      ESTACION_IP: ${ESTACION_IP:-jetson}
     networks:
       - inclulab_net
 

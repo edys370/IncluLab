@@ -255,8 +255,32 @@ def test_compose_incluye_servicio_jetson_en_perfil() -> None:
     build_cfg = jetson.get("build", {})
     assert build_cfg.get("context") == "."
     assert build_cfg.get("dockerfile") == "Dockerfile.jetson"
-    assert jetson.get("environment", {}).get("INCLULAB_API_URL") == "http://api:8000"
+    jetson_env = jetson.get("environment", {})
+    assert jetson_env.get("API_BASE_URL") == "http://api:8000"
+    assert str(jetson_env.get("JETSON_PORT")) == "8765"
     assert "inclulab_net" in (jetson.get("networks") or [])
+
+
+def test_backup_cron_programa_purga_worker() -> None:
+    """Valida que backup-cron ejecute también purga_worker con PURGA_DIAS_GRACIA."""
+    compose = yaml.safe_load((REPO_ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
+    backup_cron = compose["services"]["backup-cron"]
+    entrypoint = " ".join(backup_cron.get("entrypoint") or [])
+    assert "app.workers.purga_worker" in entrypoint
+    assert "PURGA_DIAS_GRACIA" in (backup_cron.get("environment") or {})
+
+
+def test_dockerfile_api_alinea_postgresql_client_15() -> None:
+    """Valida que Dockerfile.api instale postgresql-client-15 para coincidir con postgres:15-alpine."""
+    dockerfile = (REPO_ROOT / "Dockerfile.api").read_text(encoding="utf-8")
+    assert "postgresql-client-15" in dockerfile
+
+
+def test_makefile_incluye_comandos_operativos() -> None:
+    """Valida que Makefile incluya lint, migrate, purga, up-jetson y test-e2e."""
+    makefile = (REPO_ROOT / "Makefile").read_text(encoding="utf-8")
+    for target in ("lint:", "migrate:", "purga:", "up-jetson:", "test-e2e:"):
+        assert target in makefile, f"Falta target {target} en Makefile"
 
 
 def test_dockerfile_api_preload_whisper_sin_silenciar_errores() -> None:

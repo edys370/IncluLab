@@ -1,4 +1,4 @@
-.PHONY: help init-secrets up down restart status logs seed backup test cov
+.PHONY: help init-secrets up up-jetson down restart status logs seed migrate backup purga lint test cov test-e2e
 
 WEB_COMPOSE := web/docker-compose.yml
 
@@ -94,3 +94,18 @@ test: ## Ejecuta pruebas unitarias y de integración API sin Docker externo
 
 cov: ## Ejecuta pruebas con reporte de cobertura
 	pytest -m "not integration" --cov=app --cov-report=term-missing
+
+lint: ## Ejecuta linter ruff en backend, tests y seed
+	ruff check app tests seed
+
+migrate: ## Aplica migraciones Alembic pendientes en el contenedor api
+	docker compose exec -T api alembic upgrade head
+
+purga: ## Ejecuta una vez el worker de purga de casos revocados (RF-04)
+	docker compose exec -T api python -m app.workers.purga_worker
+
+up-jetson: init-secrets ## Levanta el stack incluyendo el servicio opcional Jetson
+	docker compose --profile jetson up -d --build
+
+test-e2e: ## Ejecuta pruebas E2E smoke y backup/restore contra el stack activo
+	pytest tests/e2e/test_backup_restore.py tests/e2e/test_deploy.py -k "not compose_up_build and not compose_down" -v
