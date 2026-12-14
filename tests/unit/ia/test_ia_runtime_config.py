@@ -46,10 +46,14 @@ def test_ollama_entrypoint_existe_y_descarga_modelo() -> None:
 
 
 def test_compose_ollama_usa_entrypoint_sin_romper_servicios() -> None:
-    """Valida que docker-compose.yml mantenga los 6 servicios y configure ollama con entrypoint."""
+    """Valida que docker-compose.yml mantenga los 6 servicios base y configure ollama con entrypoint."""
     compose = yaml.safe_load((REPO_ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
     services = compose.get("services", {})
-    assert set(services.keys()) == {"postgres", "api", "web", "ollama", "caddy", "backup-cron"}
+    base_services = {"postgres", "api", "web", "ollama", "caddy", "backup-cron"}
+    assert base_services.issubset(set(services.keys()))
+    extra_services = set(services.keys()) - base_services
+    for extra in extra_services:
+        assert services[extra].get("profiles"), f"Servicio extra '{extra}' debe estar bajo profiles"
 
     ollama = services["ollama"]
     volumes = ollama.get("volumes") or []
