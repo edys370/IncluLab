@@ -9,6 +9,7 @@ from app.db.session import engine
 from app.models.caso import Caso
 from app.models.entrevista import PreguntaBanco
 from app.models.enums import EstadoCaso, EstadoPuesto, FasePregunta, RolUsuario
+from app.models.estacion import Escenario
 from app.models.puesto import AjusteRazonable, Puesto
 from app.models.usuario import Usuario
 from seed import load_datos_minimos, load_usuarios_iniciales
@@ -111,6 +112,25 @@ def seed_all(session: SASession | Session) -> None:
                     descripcion=item["descripcion"],
                     costo_estimado=item.get("costo_estimado"),
                     referencia=item.get("referencia"),
+                    activo=item.get("activo", True),
+                )
+            )
+
+    for item in datos_minimos.get("escenarios", []):
+        if (
+            session.execute(
+                select(Escenario).where(Escenario.nombre == item["nombre"])
+            ).scalar_one_or_none()
+            is None
+        ):
+            session.add(
+                Escenario(
+                    nombre=item["nombre"],
+                    instrucciones=item["instrucciones"],
+                    duracion_seg=item["duracion_seg"],
+                    mediciones=item["mediciones"],
+                    reglas_seguridad=item.get("reglas_seguridad"),
+                    version=item.get("version", 1),
                     activo=item.get("activo", True),
                 )
             )

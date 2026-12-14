@@ -2,14 +2,21 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 from sqlmodel import Session, func, select
 
 from app.core.errors import InclulabError
 from app.models.caso import Caso, CasoHistorial, Consentimiento
-from app.models.enums import AceptadoPor, EstadoCaso, TipoDocumentoConsentimiento
+from app.models.entrevista import Entrevista, EntrevistaTurno
+from app.models.enums import (
+    AceptadoPor,
+    EstadoCaso,
+    RolUsuario,
+    TipoDocumentoConsentimiento,
+)
+from app.models.ficha import FactorEntorno, FichaFuncional, InteresLaboral
 from app.models.usuario import Usuario
 from app.schemas.caso import (
     CasoCreate,
@@ -22,6 +29,7 @@ from app.schemas.caso import (
     CasoListResponse,
     CasoReasignarRequest,
     CasoReasignarResponse,
+    EspecialistaDisponibleItem,
 )
 from app.schemas.consentimiento import (
     ConsentimientoCreate,
@@ -325,6 +333,7 @@ def revocar_consentimiento(
         accion="revocar_consentimiento",
         entidad="caso",
         entidad_id=caso.id,
+        detalle={"marcado_eliminacion": True, "caso_id": str(caso.id)},
     )
     db.commit()
 
@@ -372,3 +381,74 @@ def reasignar_caso(
         especialista_id=nuevo_esp.id,
         auditado_en=now,
     )
+
+
+def listar_especialistas_activos(db: Session) -> list[EspecialistaDisponibleItem]:
+    """Retorna especialistas activos para asignación/reasignación de casos (RF-05)."""
+    especialistas = db.scalars(
+        select(Usuario)
+        .where(Usuario.rol == RolUsuario.ESPECIALISTA, Usuario.activo.is_(True))
+        .order_by(Usuario.email.asc())
+    ).all()
+    return [EspecialistaDisponibleItem(id=u.id, email=u.email) for u in especialistas]
+
+
+def purgar_casos_revocados(db: Session, dias_gracia: int = 0) -> int:
+    """Limpia entrevistas, turnos y fichas de casos con consentimiento revocado (RF-04)."""
+    casos_revocados = db.scalars(
+        select(Caso).where(Caso.estado == EstadoCaso.REVOCADO)
+    ).all()
+    corte = _utcnow() - timedelta(days=dias_gracia) if dias_gracia > 0 else None
+    purgados = 0
+
+    for caso in casos_revocados:
+        if corte is not None:
+            cons = db.scalars(
+                select(Consentimiento).where(Consentimiento.caso_id == caso.id)
+            ).first()
+            ref_ts = cons.revocado_en if cons and cons.revocado_en else caso.updated_at
+            if ref_ts.tzinfo is None:
+                ref_ts = ref_ts.replace(tzinfo=UTC)
+            if ref_ts > corte:
+                continue
+
+        entrevistas = db.scalars(
+            select(Entrevista).where(Entrevista.caso_id == caso.id)
+        ).all()
+        fichas = db.scalars(
+            select(FichaFuncional).where(FichaFuncional.caso_id == caso.id)
+        ).all()
+
+        if not entrevistas and not fichas:
+            continue
+
+        for ent in entrevistas:
+            turnos = db.scalars(
+                select(EntrevistaTurno).where(EntrevistaTurno.entrevista_id == ent.id)
+            ).all()
+            for t in turnos:
+                db.delete(t)
+            db.flush()
+            db.delete(ent)
+
+        for ficha in fichas:
+            factores = db.scalars(
+                select(FactorEntorno).where(FactorEntorno.ficha_id == ficha.id)
+            ).all()
+            for factor in factores:
+                db.delete(factor)
+            intereses = db.scalars(
+                select(InteresLaboral).where(InteresLaboral.ficha_id == ficha.id)
+            ).all()
+            for interes in intereses:
+                db.delete(interes)
+            db.flush()
+            db.delete(ficha)
+
+        db.flush()
+        purgados += 1
+
+    if purgados > 0:
+        db.commit()
+
+    return purgados

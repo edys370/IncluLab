@@ -59,6 +59,18 @@ class AyudaRequest(BaseModel):
 class AyudaResponse(BaseModel):
     enviado: bool
     timestamp: datetime
+    alerta_id: UUID | None = None
+
+
+class AyudaAlertaItem(BaseModel):
+    alerta_id: UUID
+    entrevista_id: UUID
+    caso_id: UUID
+    mensaje: str
+    usuario_id: UUID
+    creado_en: datetime
+    atendida: bool = False
+    atendida_en: datetime | None = None
 
 
 class TranscripcionTurnoItem(BaseModel):

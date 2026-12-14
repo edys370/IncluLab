@@ -7,14 +7,16 @@ from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import StreamingResponse
 
 from app.core.deps import get_db, require_role
+from app.models.enums import TipoContenidoVersion
 from app.schemas.auditoria import AuditoriaItem
+from app.schemas.contenido import ContenidoVersionCreateRequest, ContenidoVersionItem
 from app.schemas.usuario import (
     UsuarioAdminItem,
     UsuarioCreateRequest,
     UsuarioPatchRequest,
     UsuarioPatchResponse,
 )
-from app.services import admin_service
+from app.services import admin_service, contenido_service
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -101,4 +103,53 @@ def exportar_csv(
         csv_stream,
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="inclulab_export.csv"'},
+    )
+
+
+@router.get(
+    "/contenido",
+    response_model=list[ContenidoVersionItem],
+    status_code=status.HTTP_200_OK,
+    summary="Listar versiones de contenido",
+)
+def listar_contenido(
+    tipo: TipoContenidoVersion | None = Query(default=None),
+    current_user=Depends(require_role("admin", "coordinador")),
+    db=Depends(get_db),
+):
+    """Lista versiones de contenido con filtro opcional por tipo (RF-42)."""
+    return contenido_service.listar_contenido(db=db, tipo=tipo)
+
+
+@router.post(
+    "/contenido",
+    response_model=ContenidoVersionItem,
+    status_code=status.HTTP_201_CREATED,
+    summary="Crear nueva versión de contenido",
+)
+def crear_contenido(
+    payload: ContenidoVersionCreateRequest,
+    current_user=Depends(require_role("admin")),
+    db=Depends(get_db),
+):
+    """Crea una nueva versión incremental de contenido (RF-42)."""
+    return contenido_service.crear_contenido(
+        db=db, payload=payload, usuario=current_user
+    )
+
+
+@router.post(
+    "/contenido/{contenido_id}/activar",
+    response_model=ContenidoVersionItem,
+    status_code=status.HTTP_200_OK,
+    summary="Activar versión de contenido",
+)
+def activar_contenido(
+    contenido_id: UUID,
+    current_user=Depends(require_role("admin")),
+    db=Depends(get_db),
+):
+    """Activa una versión de contenido y desactiva las anteriores del mismo tipo."""
+    return contenido_service.activar_contenido(
+        db=db, contenido_id=contenido_id, usuario=current_user
     )

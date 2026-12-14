@@ -82,15 +82,17 @@
       "codigo": "ONET-43-4051",
       "nombre": "Atención al cliente presencial",
       "demandas": {
-        "comunicacion": 3,
         "movilidad": 2,
+        "motricidad_fina": 1,
         "atencion": 3,
+        "comunicacion": 3,
         "resistencia": 2,
-        "trabajo_equipo": 3
+        "manejo_estres": 3
       },
       "condiciones_entorno": {
         "ruido": "moderado",
-        "horario": "diurno"
+        "horario": "diurno",
+        "modalidad": "presencial"
       },
       "fuente": "O*NET",
       "estado": "activo",
@@ -100,15 +102,17 @@
       "codigo": "ONET-43-9061",
       "nombre": "Asistente administrativo de oficina",
       "demandas": {
-        "comunicacion": 2,
         "movilidad": 1,
+        "motricidad_fina": 2,
         "atencion": 3,
-        "uso_computadora": 3,
-        "organizacion": 3
+        "comunicacion": 2,
+        "resistencia": 1,
+        "manejo_estres": 2
       },
       "condiciones_entorno": {
         "ruido": "bajo",
-        "horario": "diurno"
+        "horario": "diurno",
+        "modalidad": "presencial"
       },
       "fuente": "O*NET",
       "estado": "activo",
@@ -121,12 +125,14 @@
         "movilidad": 2,
         "motricidad_fina": 3,
         "atencion": 2,
+        "comunicacion": 1,
         "resistencia": 3,
-        "seguimiento_instrucciones": 3
+        "manejo_estres": 2
       },
       "condiciones_entorno": {
         "ruido": "alto",
-        "horario": "turnos"
+        "horario": "turnos",
+        "modalidad": "presencial"
       },
       "fuente": "O*NET",
       "estado": "activo",
@@ -134,17 +140,19 @@
     },
     {
       "codigo": "INCL-RETAIL-01",
-      "nombre": "Apoyo en tienda y reposición",
+      "nombre": "Apoyo en tienda y reposición de perchas",
       "demandas": {
         "movilidad": 3,
-        "comunicacion": 2,
-        "carga_fisica": 2,
+        "motricidad_fina": 2,
         "atencion": 2,
-        "trabajo_equipo": 2
+        "comunicacion": 2,
+        "resistencia": 3,
+        "manejo_estres": 2
       },
       "condiciones_entorno": {
         "ruido": "moderado",
-        "horario": "flexible"
+        "horario": "flexible",
+        "modalidad": "presencial"
       },
       "fuente": "INCLULAB",
       "estado": "activo",
@@ -154,18 +162,520 @@
       "codigo": "INCL-DATA-01",
       "nombre": "Digitación y organización de archivos",
       "demandas": {
-        "uso_computadora": 3,
-        "atencion": 3,
         "movilidad": 1,
+        "motricidad_fina": 3,
+        "atencion": 3,
         "comunicacion": 1,
-        "precision": 3
+        "resistencia": 1,
+        "manejo_estres": 1
       },
       "condiciones_entorno": {
         "ruido": "bajo",
-        "horario": "diurno"
+        "horario": "diurno",
+        "modalidad": "presencial"
       },
       "fuente": "INCLULAB",
-      "estado": "borrador",
+      "estado": "activo",
+      "version": 1
+    },
+    {
+      "codigo": "ECU-LOG-01",
+      "nombre": "Auxiliar de bodega y despacho",
+      "demandas": {
+        "movilidad": 3,
+        "motricidad_fina": 2,
+        "atencion": 2,
+        "comunicacion": 2,
+        "resistencia": 3,
+        "manejo_estres": 2
+      },
+      "condiciones_entorno": {
+        "ruido": "moderado",
+        "horario": "diurno",
+        "modalidad": "presencial"
+      },
+      "fuente": "MDT-ECU",
+      "estado": "activo",
+      "version": 1
+    },
+    {
+      "codigo": "ECU-LOG-02",
+      "nombre": "Clasificador de pedidos y paquetería",
+      "demandas": {
+        "movilidad": 2,
+        "motricidad_fina": 2,
+        "atencion": 3,
+        "comunicacion": 1,
+        "resistencia": 2,
+        "manejo_estres": 2
+      },
+      "condiciones_entorno": {
+        "ruido": "moderado",
+        "horario": "turnos",
+        "modalidad": "presencial"
+      },
+      "fuente": "MDT-ECU",
+      "estado": "activo",
+      "version": 1
+    },
+    {
+      "codigo": "ECU-LOG-03",
+      "nombre": "Verificador de inventario con escáner",
+      "demandas": {
+        "movilidad": 2,
+        "motricidad_fina": 2,
+        "atencion": 3,
+        "comunicacion": 2,
+        "resistencia": 2,
+        "manejo_estres": 2
+      },
+      "condiciones_entorno": {
+        "ruido": "bajo",
+        "horario": "diurno",
+        "modalidad": "presencial"
+      },
+      "fuente": "MDT-ECU",
+      "estado": "activo",
+      "version": 1
+    },
+    {
+      "codigo": "ECU-IND-01",
+      "nombre": "Empacador de productos alimenticios",
+      "demandas": {
+        "movilidad": 2,
+        "motricidad_fina": 3,
+        "atencion": 2,
+        "comunicacion": 1,
+        "resistencia": 3,
+        "manejo_estres": 2
+      },
+      "condiciones_entorno": {
+        "ruido": "moderado",
+        "horario": "turnos",
+        "modalidad": "presencial"
+      },
+      "fuente": "MDT-ECU",
+      "estado": "activo",
+      "version": 1
+    },
+    {
+      "codigo": "ECU-IND-02",
+      "nombre": "Etiquetador y sellado de envases",
+      "demandas": {
+        "movilidad": 1,
+        "motricidad_fina": 3,
+        "atencion": 3,
+        "comunicacion": 1,
+        "resistencia": 2,
+        "manejo_estres": 1
+      },
+      "condiciones_entorno": {
+        "ruido": "moderado",
+        "horario": "diurno",
+        "modalidad": "presencial"
+      },
+      "fuente": "MDT-ECU",
+      "estado": "activo",
+      "version": 1
+    },
+    {
+      "codigo": "ECU-IND-03",
+      "nombre": "Control visual de calidad en línea",
+      "demandas": {
+        "movilidad": 1,
+        "motricidad_fina": 2,
+        "atencion": 3,
+        "comunicacion": 2,
+        "resistencia": 2,
+        "manejo_estres": 2
+      },
+      "condiciones_entorno": {
+        "ruido": "moderado",
+        "horario": "diurno",
+        "modalidad": "presencial"
+      },
+      "fuente": "MDT-ECU",
+      "estado": "activo",
+      "version": 1
+    },
+    {
+      "codigo": "ECU-IND-04",
+      "nombre": "Operario de confección y doblado textil",
+      "demandas": {
+        "movilidad": 1,
+        "motricidad_fina": 3,
+        "atencion": 3,
+        "comunicacion": 1,
+        "resistencia": 2,
+        "manejo_estres": 2
+      },
+      "condiciones_entorno": {
+        "ruido": "moderado",
+        "horario": "diurno",
+        "modalidad": "presencial"
+      },
+      "fuente": "MDT-ECU",
+      "estado": "activo",
+      "version": 1
+    },
+    {
+      "codigo": "ECU-IND-05",
+      "nombre": "Armador de kits promocionales",
+      "demandas": {
+        "movilidad": 1,
+        "motricidad_fina": 3,
+        "atencion": 2,
+        "comunicacion": 1,
+        "resistencia": 2,
+        "manejo_estres": 1
+      },
+      "condiciones_entorno": {
+        "ruido": "bajo",
+        "horario": "diurno",
+        "modalidad": "presencial"
+      },
+      "fuente": "INCLULAB",
+      "estado": "activo",
+      "version": 1
+    },
+    {
+      "codigo": "ECU-COM-01",
+      "nombre": "Cajero de supermercado o minimarket",
+      "demandas": {
+        "movilidad": 1,
+        "motricidad_fina": 2,
+        "atencion": 3,
+        "comunicacion": 3,
+        "resistencia": 2,
+        "manejo_estres": 3
+      },
+      "condiciones_entorno": {
+        "ruido": "moderado",
+        "horario": "turnos",
+        "modalidad": "presencial"
+      },
+      "fuente": "MDT-ECU",
+      "estado": "activo",
+      "version": 1
+    },
+    {
+      "codigo": "ECU-COM-02",
+      "nombre": "Anfitrión de punto de venta",
+      "demandas": {
+        "movilidad": 2,
+        "motricidad_fina": 1,
+        "atencion": 2,
+        "comunicacion": 3,
+        "resistencia": 2,
+        "manejo_estres": 2
+      },
+      "condiciones_entorno": {
+        "ruido": "moderado",
+        "horario": "diurno",
+        "modalidad": "presencial"
+      },
+      "fuente": "INCLULAB",
+      "estado": "activo",
+      "version": 1
+    },
+    {
+      "codigo": "ECU-COM-03",
+      "nombre": "Auxiliar de farmacia y ordenamiento",
+      "demandas": {
+        "movilidad": 2,
+        "motricidad_fina": 2,
+        "atencion": 3,
+        "comunicacion": 2,
+        "resistencia": 2,
+        "manejo_estres": 2
+      },
+      "condiciones_entorno": {
+        "ruido": "bajo",
+        "horario": "turnos",
+        "modalidad": "presencial"
+      },
+      "fuente": "MDT-ECU",
+      "estado": "activo",
+      "version": 1
+    },
+    {
+      "codigo": "ECU-ADM-01",
+      "nombre": "Recepcionista de centro médico o clínica",
+      "demandas": {
+        "movilidad": 1,
+        "motricidad_fina": 2,
+        "atencion": 3,
+        "comunicacion": 3,
+        "resistencia": 1,
+        "manejo_estres": 3
+      },
+      "condiciones_entorno": {
+        "ruido": "bajo",
+        "horario": "diurno",
+        "modalidad": "presencial"
+      },
+      "fuente": "MDT-ECU",
+      "estado": "activo",
+      "version": 1
+    },
+    {
+      "codigo": "ECU-ADM-02",
+      "nombre": "Auxiliar de digitalización documental",
+      "demandas": {
+        "movilidad": 1,
+        "motricidad_fina": 2,
+        "atencion": 3,
+        "comunicacion": 1,
+        "resistencia": 1,
+        "manejo_estres": 1
+      },
+      "condiciones_entorno": {
+        "ruido": "bajo",
+        "horario": "diurno",
+        "modalidad": "presencial"
+      },
+      "fuente": "INCLULAB",
+      "estado": "activo",
+      "version": 1
+    },
+    {
+      "codigo": "ECU-ADM-03",
+      "nombre": "Asistente de talento humano junior",
+      "demandas": {
+        "movilidad": 1,
+        "motricidad_fina": 2,
+        "atencion": 3,
+        "comunicacion": 3,
+        "resistencia": 1,
+        "manejo_estres": 2
+      },
+      "condiciones_entorno": {
+        "ruido": "bajo",
+        "horario": "diurno",
+        "modalidad": "hibrido"
+      },
+      "fuente": "MDT-ECU",
+      "estado": "activo",
+      "version": 1
+    },
+    {
+      "codigo": "ECU-ADM-04",
+      "nombre": "Operador de soporte por chat y correo",
+      "demandas": {
+        "movilidad": 1,
+        "motricidad_fina": 2,
+        "atencion": 3,
+        "comunicacion": 3,
+        "resistencia": 1,
+        "manejo_estres": 2
+      },
+      "condiciones_entorno": {
+        "ruido": "bajo",
+        "horario": "diurno",
+        "modalidad": "remoto"
+      },
+      "fuente": "INCLULAB",
+      "estado": "activo",
+      "version": 1
+    },
+    {
+      "codigo": "ECU-HOT-01",
+      "nombre": "Auxiliar de cafetería y preparación fría",
+      "demandas": {
+        "movilidad": 2,
+        "motricidad_fina": 2,
+        "atencion": 2,
+        "comunicacion": 2,
+        "resistencia": 3,
+        "manejo_estres": 2
+      },
+      "condiciones_entorno": {
+        "ruido": "moderado",
+        "horario": "turnos",
+        "modalidad": "presencial"
+      },
+      "fuente": "MDT-ECU",
+      "estado": "activo",
+      "version": 1
+    },
+    {
+      "codigo": "ECU-HOT-02",
+      "nombre": "Ayudante de panadería y pastelería",
+      "demandas": {
+        "movilidad": 2,
+        "motricidad_fina": 3,
+        "atencion": 2,
+        "comunicacion": 2,
+        "resistencia": 3,
+        "manejo_estres": 2
+      },
+      "condiciones_entorno": {
+        "ruido": "moderado",
+        "horario": "madrugada",
+        "modalidad": "presencial"
+      },
+      "fuente": "MDT-ECU",
+      "estado": "activo",
+      "version": 1
+    },
+    {
+      "codigo": "ECU-HOT-03",
+      "nombre": "Camarero de habitaciones en hotelería",
+      "demandas": {
+        "movilidad": 3,
+        "motricidad_fina": 2,
+        "atencion": 2,
+        "comunicacion": 2,
+        "resistencia": 3,
+        "manejo_estres": 2
+      },
+      "condiciones_entorno": {
+        "ruido": "bajo",
+        "horario": "diurno",
+        "modalidad": "presencial"
+      },
+      "fuente": "MDT-ECU",
+      "estado": "activo",
+      "version": 1
+    },
+    {
+      "codigo": "ECU-SER-01",
+      "nombre": "Auxiliar de limpieza institucional",
+      "demandas": {
+        "movilidad": 3,
+        "motricidad_fina": 1,
+        "atencion": 2,
+        "comunicacion": 1,
+        "resistencia": 3,
+        "manejo_estres": 1
+      },
+      "condiciones_entorno": {
+        "ruido": "bajo",
+        "horario": "diurno",
+        "modalidad": "presencial"
+      },
+      "fuente": "MDT-ECU",
+      "estado": "activo",
+      "version": 1
+    },
+    {
+      "codigo": "ECU-SER-02",
+      "nombre": "Auxiliar de lavandería industrial",
+      "demandas": {
+        "movilidad": 2,
+        "motricidad_fina": 2,
+        "atencion": 2,
+        "comunicacion": 1,
+        "resistencia": 3,
+        "manejo_estres": 2
+      },
+      "condiciones_entorno": {
+        "ruido": "alto",
+        "horario": "turnos",
+        "modalidad": "presencial"
+      },
+      "fuente": "MDT-ECU",
+      "estado": "activo",
+      "version": 1
+    },
+    {
+      "codigo": "ECU-SER-03",
+      "nombre": "Auxiliar de jardinería y áreas verdes",
+      "demandas": {
+        "movilidad": 3,
+        "motricidad_fina": 2,
+        "atencion": 2,
+        "comunicacion": 1,
+        "resistencia": 3,
+        "manejo_estres": 1
+      },
+      "condiciones_entorno": {
+        "ruido": "bajo",
+        "horario": "diurno",
+        "modalidad": "exterior"
+      },
+      "fuente": "MDT-ECU",
+      "estado": "activo",
+      "version": 1
+    },
+    {
+      "codigo": "ECU-AGR-01",
+      "nombre": "Clasificador de flores de exportación",
+      "demandas": {
+        "movilidad": 2,
+        "motricidad_fina": 3,
+        "atencion": 3,
+        "comunicacion": 1,
+        "resistencia": 3,
+        "manejo_estres": 2
+      },
+      "condiciones_entorno": {
+        "ruido": "moderado",
+        "horario": "diurno",
+        "modalidad": "presencial"
+      },
+      "fuente": "MDT-ECU",
+      "estado": "activo",
+      "version": 1
+    },
+    {
+      "codigo": "ECU-AGR-02",
+      "nombre": "Operario de poscosecha y empaque agrícola",
+      "demandas": {
+        "movilidad": 2,
+        "motricidad_fina": 2,
+        "atencion": 2,
+        "comunicacion": 1,
+        "resistencia": 3,
+        "manejo_estres": 2
+      },
+      "condiciones_entorno": {
+        "ruido": "moderado",
+        "horario": "diurno",
+        "modalidad": "presencial"
+      },
+      "fuente": "MDT-ECU",
+      "estado": "activo",
+      "version": 1
+    },
+    {
+      "codigo": "ECU-TEC-01",
+      "nombre": "Asistente de soporte técnico y cableado",
+      "demandas": {
+        "movilidad": 2,
+        "motricidad_fina": 3,
+        "atencion": 3,
+        "comunicacion": 2,
+        "resistencia": 2,
+        "manejo_estres": 2
+      },
+      "condiciones_entorno": {
+        "ruido": "bajo",
+        "horario": "diurno",
+        "modalidad": "presencial"
+      },
+      "fuente": "INCLULAB",
+      "estado": "activo",
+      "version": 1
+    },
+    {
+      "codigo": "ECU-TEC-02",
+      "nombre": "Tester funcional de aplicaciones web",
+      "demandas": {
+        "movilidad": 1,
+        "motricidad_fina": 2,
+        "atencion": 3,
+        "comunicacion": 2,
+        "resistencia": 1,
+        "manejo_estres": 2
+      },
+      "condiciones_entorno": {
+        "ruido": "bajo",
+        "horario": "flexible",
+        "modalidad": "hibrido"
+      },
+      "fuente": "INCLULAB",
+      "estado": "activo",
       "version": 1
     }
   ],
@@ -192,6 +702,104 @@
       "descripcion": "Espacio de trabajo con menor ruido y pausas programadas cortas.",
       "costo_estimado": "medio",
       "referencia": "JAN-ATN-007",
+      "activo": true
+    }
+  ],
+  "escenarios": [
+    {
+      "nombre": "Clasificación y empaque en mesa",
+      "duracion_seg": 300,
+      "instrucciones": {
+        "texto": "Clasifica las piezas por color y tamaño, colócalas en las bandejas asignadas y sella cada caja siguiendo el pictograma.",
+        "pasos": [
+          "Revisar la etiqueta guía en la mesa.",
+          "Separar piezas por color en bandejas izquierda y derecha.",
+          "Colocar 4 piezas por caja y cerrar la tapa."
+        ],
+        "pictogramas": ["bandeja_colores", "conteo_cuatro", "cierre_caja"],
+        "audio_tts": true
+      },
+      "mediciones": {
+        "metricas": [
+          "tiempo_completado_seg",
+          "precision_clasificacion_pct",
+          "pausas_solicitadas",
+          "seguimiento_pasos"
+        ],
+        "unidad_tiempo": "segundos",
+        "captura_pose": true
+      },
+      "reglas_seguridad": {
+        "requiere_epps": false,
+        "peso_max_kg": 2,
+        "postura_permitida": ["sentado", "de_pie"],
+        "alerta_fatiga": true
+      },
+      "version": 1,
+      "activo": true
+    },
+    {
+      "nombre": "Ensamblaje de precisión con herramientas",
+      "duracion_seg": 360,
+      "instrucciones": {
+        "texto": "Arma el módulo siguiendo la secuencia numerada en pantalla, utilizando el destornillador ergonómico y verificando el ajuste final.",
+        "pasos": [
+          "Identificar base y tornillos en el organizador.",
+          "Alinear las dos piezas sobre la guía.",
+          "Ajustar los cuatro puntos sin forzar la rosca."
+        ],
+        "pictogramas": ["organizador_piezas", "alineacion_guia", "ajuste_suave"],
+        "audio_tts": true
+      },
+      "mediciones": {
+        "metricas": [
+          "tiempo_completado_seg",
+          "errores_secuencia",
+          "estabilidad_motriz",
+          "piezas_ensambladas"
+        ],
+        "unidad_tiempo": "segundos",
+        "captura_pose": true
+      },
+      "reglas_seguridad": {
+        "requiere_epps": true,
+        "epps": ["gafas_proteccion"],
+        "herramientas_seguras": true,
+        "alerta_fatiga": true
+      },
+      "version": 1,
+      "activo": true
+    },
+    {
+      "nombre": "Atención y verificación de inventario",
+      "duracion_seg": 240,
+      "instrucciones": {
+        "texto": "Escanea el código de cada producto, confirma la cantidad en la lista visual y registra cualquier faltante con el botón de alerta.",
+        "pasos": [
+          "Tomar el lector de códigos y apuntar a la etiqueta.",
+          "Comparar el número en pantalla con la cantidad física.",
+          "Confirmar registro o marcar incidencia."
+        ],
+        "pictogramas": ["escanear_codigo", "comparar_cantidad", "confirmar_lista"],
+        "audio_tts": true
+      },
+      "mediciones": {
+        "metricas": [
+          "tiempo_completado_seg",
+          "items_verificados",
+          "precision_conteo_pct",
+          "tiempo_respuesta_incidencia_seg"
+        ],
+        "unidad_tiempo": "segundos",
+        "captura_pose": true
+      },
+      "reglas_seguridad": {
+        "requiere_epps": false,
+        "peso_max_kg": 3,
+        "postura_permitida": ["sentado", "de_pie"],
+        "alerta_fatiga": true
+      },
+      "version": 1,
       "activo": true
     }
   ]

@@ -39,6 +39,7 @@ class UsuarioAdminItem(BaseModel):
     rol: str
     activo: bool
     created_at: datetime | None = None
+    two_factor_uri: str | None = None
 
 
 class UsuarioCreateRequest(BaseModel):

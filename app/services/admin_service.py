@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import base64
 import csv
 import io
+import secrets
 from collections import Counter
 from datetime import datetime
+from urllib.parse import quote
 from uuid import UUID
 
 from sqlmodel import Session, select
@@ -28,6 +31,17 @@ from app.services.auditoria_helper import registrar_auditoria
 
 def _enum_str(val) -> str:
     return val.value if hasattr(val, "value") else str(val)
+
+
+def _generar_secreto_totp() -> str:
+    """Genera un secreto Base32 aleatorio de 160 bits para TOTP (RF-01)."""
+    return base64.b32encode(secrets.token_bytes(20)).decode("ascii")
+
+
+def _construir_otpauth_uri(email: str, secret: str) -> str:
+    """Construye el URI otpauth://totp/ estándar para registro 2FA."""
+    label = quote(f"IncluLab:{email}", safe=":")
+    return f"otpauth://totp/{label}?secret={secret}&issuer=IncluLab"
 
 
 def listar_usuarios(db: Session) -> list[UsuarioAdminItem]:
@@ -53,12 +67,13 @@ def crear_usuario(
     if existente is not None:
         raise InclulabError("usuario_duplicado", "El email ya está registrado", 409)
 
+    secret = _generar_secreto_totp() if payload.two_factor else None
     usuario = Usuario(
         email=payload.email,
         password_hash=get_password_hash(payload.password),
         rol=RolUsuario(payload.rol),
         activo=True,
-        two_factor_secret="JBSWY3DPEHPK3PXP" if payload.two_factor else None,
+        two_factor_secret=secret,
     )
     db.add(usuario)
     db.flush()
@@ -69,17 +84,19 @@ def crear_usuario(
         accion="crear_usuario",
         entidad="usuario",
         entidad_id=usuario.id,
-        detalle={"rol": payload.rol},
+        detalle={"rol": payload.rol, "two_factor": payload.two_factor},
     )
     db.commit()
     db.refresh(usuario)
 
+    two_factor_uri = _construir_otpauth_uri(usuario.email, secret) if secret else None
     return UsuarioAdminItem(
         id=usuario.id,
         email=usuario.email,
         rol=_enum_str(usuario.rol),
         activo=usuario.activo,
         created_at=usuario.created_at,
+        two_factor_uri=two_factor_uri,
     )
 
 

@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import threading
 from datetime import UTC, datetime
 from pathlib import Path
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlmodel import Session, select
 
@@ -14,6 +15,7 @@ from app.models.entrevista import Entrevista, EntrevistaTurno, PreguntaBanco
 from app.models.enums import EstadoEntrevista, FasePregunta, ModalidadEntrevista
 from app.models.usuario import Usuario
 from app.schemas.entrevista import (
+    AyudaAlertaItem,
     AyudaRequest,
     AyudaResponse,
     EntrevistaEstadoResponse,
@@ -27,6 +29,9 @@ from app.schemas.entrevista import (
 from app.services import ia_service, stt_service, tts_service
 from app.services.auditoria_helper import registrar_auditoria
 from app.services.filtro_prohibido import filtrar_preguntas
+
+_ALERTAS_LOCK = threading.Lock()
+_ALERTAS_AYUDA: dict[UUID, AyudaAlertaItem] = {}
 
 
 def _build_pregunta_item(pregunta: PreguntaBanco, modalidad: str) -> PreguntaItem:
@@ -237,22 +242,68 @@ def solicitar_ayuda(
     payload: AyudaRequest,
     usuario: Usuario,
 ) -> AyudaResponse:
-    """Emite alerta de ayuda al panel del especialista (<2s RF-17)."""
+    """Emite y registra alerta de ayuda al panel del especialista (<2s RF-17)."""
     entrevista = db.get(Entrevista, entrevista_id)
     if entrevista is None:
         raise InclulabError("entrevista_no_encontrada", "Entrevista no encontrada", 404)
 
     now = _utcnow()
+    alerta_id = uuid4()
+    alerta = AyudaAlertaItem(
+        alerta_id=alerta_id,
+        entrevista_id=entrevista.id,
+        caso_id=entrevista.caso_id,
+        mensaje=payload.mensaje,
+        usuario_id=usuario.id,
+        creado_en=now,
+        atendida=False,
+    )
+    with _ALERTAS_LOCK:
+        _ALERTAS_AYUDA[alerta_id] = alerta
+
     registrar_auditoria(
         db,
         usuario_id=usuario.id,
         accion="solicitar_ayuda",
         entidad="entrevista",
         entidad_id=entrevista.id,
-        detalle={"mensaje": payload.mensaje},
+        detalle={"mensaje": payload.mensaje, "alerta_id": str(alerta_id)},
     )
     db.commit()
-    return AyudaResponse(enviado=True, timestamp=now)
+    return AyudaResponse(enviado=True, timestamp=now, alerta_id=alerta_id)
+
+
+def listar_ayudas_pendientes() -> list[AyudaAlertaItem]:
+    """Retorna alertas de ayuda pendientes ordenadas de más reciente a más antigua (RF-17)."""
+    with _ALERTAS_LOCK:
+        pendientes = [a for a in _ALERTAS_AYUDA.values() if not a.atendida]
+    return sorted(pendientes, key=lambda a: a.creado_en, reverse=True)
+
+
+def atender_ayuda(
+    db: Session, alerta_id: UUID, usuario: Usuario
+) -> AyudaAlertaItem:
+    """Marca una alerta de ayuda como atendida por el especialista (RF-17)."""
+    with _ALERTAS_LOCK:
+        alerta = _ALERTAS_AYUDA.get(alerta_id)
+        if alerta is None:
+            raise InclulabError(
+                "alerta_no_encontrada", "Alerta de ayuda no encontrada", 404
+            )
+        now = _utcnow()
+        actualizada = alerta.model_copy(update={"atendida": True, "atendida_en": now})
+        _ALERTAS_AYUDA[alerta_id] = actualizada
+
+    registrar_auditoria(
+        db,
+        usuario_id=usuario.id,
+        accion="atender_ayuda",
+        entidad="entrevista",
+        entidad_id=actualizada.entrevista_id,
+        detalle={"alerta_id": str(alerta_id)},
+    )
+    db.commit()
+    return actualizada
 
 
 def obtener_transcripcion(
