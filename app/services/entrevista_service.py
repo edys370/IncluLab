@@ -13,6 +13,7 @@ from app.core.errors import InclulabError
 from app.models.caso import Caso, Consentimiento
 from app.models.entrevista import Entrevista, EntrevistaTurno, PreguntaBanco
 from app.models.enums import EstadoEntrevista, FasePregunta, ModalidadEntrevista
+from app.models.informe import Auditoria
 from app.models.usuario import Usuario
 from app.schemas.entrevista import (
     AyudaAlertaItem,
@@ -273,10 +274,64 @@ def solicitar_ayuda(
     return AyudaResponse(enviado=True, timestamp=now, alerta_id=alerta_id)
 
 
-def listar_ayudas_pendientes() -> list[AyudaAlertaItem]:
+def _reconstruir_alertas_desde_bd(db: Session) -> dict[UUID, AyudaAlertaItem]:
+    """Reconstruye el estado de alertas de ayuda desde Auditoria + Entrevista (RF-17)."""
+    eventos = db.scalars(
+        select(Auditoria)
+        .where(
+            Auditoria.entidad == "entrevista",
+            Auditoria.accion.in_(["solicitar_ayuda", "atender_ayuda"]),
+        )
+        .order_by(Auditoria.timestamp.asc())
+    ).all()
+
+    entrevista_ids = {ev.entidad_id for ev in eventos}
+    casos_por_entrevista: dict[UUID, UUID] = {}
+    if entrevista_ids:
+        entrevistas = db.scalars(
+            select(Entrevista).where(Entrevista.id.in_(entrevista_ids))
+        ).all()
+        casos_por_entrevista = {e.id: e.caso_id for e in entrevistas}
+
+    alertas: dict[UUID, AyudaAlertaItem] = {}
+    for ev in eventos:
+        detalle = ev.detalle or {}
+        raw_id = detalle.get("alerta_id")
+        if not raw_id:
+            continue
+        try:
+            alerta_id = UUID(str(raw_id))
+        except ValueError:
+            continue
+
+        if ev.accion == "solicitar_ayuda":
+            caso_id = casos_por_entrevista.get(ev.entidad_id)
+            if caso_id is None:
+                continue
+            alertas[alerta_id] = AyudaAlertaItem(
+                alerta_id=alerta_id,
+                entrevista_id=ev.entidad_id,
+                caso_id=caso_id,
+                mensaje=str(detalle.get("mensaje", "")),
+                usuario_id=ev.usuario_id,
+                creado_en=ev.timestamp,
+                atendida=False,
+            )
+        elif ev.accion == "atender_ayuda" and alerta_id in alertas:
+            alertas[alerta_id] = alertas[alerta_id].model_copy(
+                update={"atendida": True, "atendida_en": ev.timestamp}
+            )
+    return alertas
+
+
+def listar_ayudas_pendientes(db: Session | None = None) -> list[AyudaAlertaItem]:
     """Retorna alertas de ayuda pendientes ordenadas de más reciente a más antigua (RF-17)."""
-    with _ALERTAS_LOCK:
-        pendientes = [a for a in _ALERTAS_AYUDA.values() if not a.atendida]
+    if db is not None:
+        alertas_bd = _reconstruir_alertas_desde_bd(db)
+        pendientes = [a for a in alertas_bd.values() if not a.atendida]
+    else:
+        with _ALERTAS_LOCK:
+            pendientes = [a for a in _ALERTAS_AYUDA.values() if not a.atendida]
     return sorted(pendientes, key=lambda a: a.creado_en, reverse=True)
 
 
@@ -284,14 +339,21 @@ def atender_ayuda(
     db: Session, alerta_id: UUID, usuario: Usuario
 ) -> AyudaAlertaItem:
     """Marca una alerta de ayuda como atendida por el especialista (RF-17)."""
+    now = _utcnow()
     with _ALERTAS_LOCK:
         alerta = _ALERTAS_AYUDA.get(alerta_id)
-        if alerta is None:
-            raise InclulabError(
-                "alerta_no_encontrada", "Alerta de ayuda no encontrada", 404
-            )
-        now = _utcnow()
-        actualizada = alerta.model_copy(update={"atendida": True, "atendida_en": now})
+
+    if alerta is None:
+        alertas_bd = _reconstruir_alertas_desde_bd(db)
+        alerta = alertas_bd.get(alerta_id)
+
+    if alerta is None:
+        raise InclulabError(
+            "alerta_no_encontrada", "Alerta de ayuda no encontrada", 404
+        )
+
+    actualizada = alerta.model_copy(update={"atendida": True, "atendida_en": now})
+    with _ALERTAS_LOCK:
         _ALERTAS_AYUDA[alerta_id] = actualizada
 
     registrar_auditoria(
