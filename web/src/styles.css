@@ -698,3 +698,22 @@ input[type="radio"], input[type="checkbox"] { width: 1.1rem; height: 1.1rem; acc
 .boton-grabar.activo { background: #b42318; border-color: #b42318; animation: latido 1.4s ease-in-out infinite; }
 :root[data-tema="contraste"] .boton-grabar { background: #000; border-color: #000; color: #fff; }
 @keyframes latido { 0%, 100% { box-shadow: 0 0 0 0 rgba(180, 35, 24, 0.45); } 50% { box-shadow: 0 0 0 12px rgba(180, 35, 24, 0); } }
+
+/* Cursor y selección: texto de interfaz no editable */
+body { cursor: default; }
+input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]),
+textarea { cursor: text; caret-color: auto; user-select: text; }
+select, button, summary, label[for], .btn, a[href], [role="button"], [role="tab"], [role="menuitem"] { cursor: pointer; }
+button:disabled, .btn:disabled { cursor: not-allowed; }
+.contenido { caret-color: transparent; }
+input, textarea { caret-color: auto; }
+.contenido:focus, #contenido:focus { outline: none; }
+
+/* Elementos de interfaz: no se seleccionan al hacer clic o doble clic */
+.lateral, .barra, .logo, .btn, button, .badge, .pasos, .paso, .hero, .login-marca, .login-pie,
+.pie-pagina, .nav-item, .migas, .avatar, .usuario, th {
+  -webkit-user-select: none; user-select: none;
+}
+/* El contenido real sí se puede seleccionar y copiar */
+.transcripcion, .informe-vista, .contenido td, .contenido p, .contenido dd, pre, code { -webkit-user-select: text; user-select: text; }
+.contenido p, .contenido td { cursor: default; }
