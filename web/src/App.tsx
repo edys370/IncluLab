@@ -16,6 +16,8 @@ import Ajustes from "./pages/Ajustes";
 import Usuarios from "./pages/Usuarios";
 import Auditoria from "./pages/Auditoria";
 import Estadisticas from "./pages/Estadisticas";
+import Contenido from "./pages/Contenido";
+import Ayuda from "./pages/Ayuda";
 
 export default function App() {
   const { usuario } = useAuth();
@@ -42,8 +44,12 @@ export default function App() {
         <Route path="puestos" element={<Puestos />} />
         <Route path="estaciones" element={<Estaciones />} />
         <Route path="ajustes" element={<Ajustes />} />
+        <Route path="ayuda" element={<Ayuda />} />
         {(usuario.rol === "coordinador" || usuario.rol === "admin") && (
           <Route path="estadisticas" element={<Estadisticas />} />
+        )}
+        {(usuario.rol === "coordinador" || usuario.rol === "admin") && (
+          <Route path="contenido" element={<Contenido />} />
         )}
         {usuario.rol === "admin" && <Route path="usuarios" element={<Usuarios />} />}
         {usuario.rol === "admin" && <Route path="auditoria" element={<Auditoria />} />}

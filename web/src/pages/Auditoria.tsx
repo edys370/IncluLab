@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "../api";
-import { fechaHora } from "../format";
+import { accionLegible, entidadLegible, ENTIDADES_LISTA, fechaHora } from "../format";
 import { txt } from "../components/Datos";
 import { Cargando, ErrorMsg, Vacio } from "../components/Estado";
 
@@ -51,15 +51,22 @@ export default function Auditoria() {
       <header className="cabecera">
         <div>
           <h1>Bitácora de auditoría</h1>
-          <p className="suave">Quién vio, cambió o exportó qué y cuándo. No se puede editar desde la aplicación.</p>
+          <p className="suave">Quién vio, cambió o exportó qué y cuándo. Este registro no se puede modificar.</p>
         </div>
       </header>
 
       <section className="tarjeta">
         <form className="filtros" onSubmit={filtrar}>
           <div>
-            <label htmlFor="f-entidad">Entidad</label>
-            <input id="f-entidad" type="text" placeholder="caso, ficha…" value={entidad} onChange={(e) => setEntidad(e.target.value)} />
+            <label htmlFor="f-entidad">Sobre qué</label>
+            <select id="f-entidad" value={entidad} onChange={(e) => setEntidad(e.target.value)}>
+              <option value="">Todo</option>
+              {ENTIDADES_LISTA.map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
           </div>
           <div>
             <label htmlFor="f-desde">Desde</label>
@@ -87,7 +94,7 @@ export default function Auditoria() {
                 <tr>
                   <th scope="col">Fecha</th>
                   <th scope="col">Acción</th>
-                  <th scope="col">Entidad</th>
+                  <th scope="col">Sobre qué</th>
                   <th scope="col">Detalle</th>
                 </tr>
               </thead>
@@ -95,11 +102,9 @@ export default function Auditoria() {
                 {filas.map((r) => (
                   <tr key={r.id}>
                     <td className="suave">{fechaHora(r.timestamp)}</td>
-                    <th scope="row">{r.accion}</th>
+                    <th scope="row">{accionLegible(r.accion)}</th>
                     <td>
-                      {r.entidad}
-                      <br />
-                      <span className="codigo">{r.entidad_id.slice(0, 8)}</span>
+                      {entidadLegible(r.entidad)}
                     </td>
                     <td className="suave detalle-celda">{r.detalle ? txt(r.detalle) : "—"}</td>
                   </tr>

@@ -6,7 +6,7 @@ import { useAuth } from "../auth";
 import { hace, rolLegible } from "../format";
 import { FLUJO, REVOCADO, type Caso } from "../types";
 import Badge from "../components/Badge";
-import { Cargando, ErrorMsg, Vacio } from "../components/Estado";
+import { ErrorMsg, Vacio } from "../components/Estado";
 
 const ACCION: Record<string, { texto: string; ruta: (id: string) => string }> = {
   Registrado: { texto: "Registrar consentimiento", ruta: (id) => `/casos/${id}` },
@@ -15,6 +15,78 @@ const ACCION: Record<string, { texto: string; ruta: (id: string) => string }> = 
   "Perfil aprobado": { texto: "Calcular compatibilidad", ruta: (id) => `/casos/${id}/compatibilidad` },
   "Informe aprobado": { texto: "Preparar la entrega", ruta: (id) => `/casos/${id}/informe` },
 };
+
+const COLORES: Record<string, string> = {
+  Registrado: "#94a3b8",
+  "Con consentimiento": "#3b82f6",
+  "En evaluación": "#f59e0b",
+  "Perfil aprobado": "#8b5cf6",
+  "Informe aprobado": "#10b981",
+  Entrega: "#16a34a",
+  Revocado: "#ef4444",
+};
+
+function Esqueleto() {
+  return (
+    <div role="status" aria-label="Preparando tu panel">
+      <div className="esqueleto esq-hero" />
+      <div className="esq-kpis">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="esqueleto esq-kpi" />
+        ))}
+      </div>
+      <div className="esqueleto esq-tarjeta" />
+    </div>
+  );
+}
+
+function Dona({ datos, total }: { datos: { nombre: string; valor: number; color: string }[]; total: number }) {
+  const R = 52;
+  const C = 2 * Math.PI * R;
+  let acum = 0;
+  return (
+    <div className="dona-caja">
+      <div className="dona-centro">
+        <svg className="dona-svg" viewBox="0 0 140 140" role="img" aria-label={`Distribución de ${total} casos por estado`}>
+          <circle cx="70" cy="70" r={R} fill="none" stroke="var(--borde)" strokeWidth="16" />
+          {datos
+            .filter((d) => d.valor > 0)
+            .map((d) => {
+              const largo = (d.valor / Math.max(1, total)) * C;
+              const el = (
+                <circle
+                  key={d.nombre}
+                  cx="70"
+                  cy="70"
+                  r={R}
+                  fill="none"
+                  stroke={d.color}
+                  strokeWidth="16"
+                  strokeDasharray={`${largo} ${C - largo}`}
+                  strokeDashoffset={-acum}
+                />
+              );
+              acum += largo;
+              return el;
+            })}
+        </svg>
+        <div className="dona-texto">
+          <strong>{total}</strong>
+          <small>casos</small>
+        </div>
+      </div>
+      <ul className="leyenda">
+        {datos.map((d) => (
+          <li key={d.nombre}>
+            <i style={{ background: d.color }} aria-hidden="true" />
+            {d.nombre}
+            <b>{d.valor}</b>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 function saludo(): string {
   const h = new Date().getHours();
@@ -46,15 +118,12 @@ export default function Dashboard() {
   }, [cargar]);
 
   if (error) return <ErrorMsg mensaje={error} onReintentar={cargar} />;
-  if (!casos) return <Cargando texto="Preparando tu panel..." />;
+  if (!casos) return <Esqueleto />;
 
   const por = (e: string) => casos.filter((c) => c.estado === e).length;
-  const activos = casos.filter((c) => c.estado !== REVOCADO);
   const enProceso = por("Con consentimiento") + por("En evaluación");
   const aprobados = por("Perfil aprobado") + por("Informe aprobado");
   const entregados = por("Entrega");
-  const pct = activos.length ? Math.round((entregados / activos.length) * 100) : 0;
-  const max = Math.max(1, ...[...FLUJO, REVOCADO].map(por));
   const ordenados = [...casos].sort((a, b) => +new Date(b.actualizado_en) - +new Date(a.actualizado_en));
   const atencion = ordenados.filter((c) => ACCION[c.estado]).slice(0, 5);
   const recientes = ordenados.slice(0, 5);
@@ -70,6 +139,7 @@ export default function Dashboard() {
     <>
       <section className="hero-panel" aria-label="Bienvenida">
         <div>
+          <p className="hero-fecha">{new Date().toLocaleDateString("es-EC", { weekday: "long", day: "numeric", month: "long" })}</p>
           <p className="hero-rol">{usuario ? rolLegible(usuario.rol) : ""}</p>
           <h1>
             {saludo()}, {usuario ? nombreVisible(usuario.email) : ""}
@@ -107,6 +177,15 @@ export default function Dashboard() {
         ))}
       </section>
 
+      <section className="embudo" aria-label="Flujo de evaluación">
+        {FLUJO.map((e) => (
+          <Link key={e} to={`/casos?estado=${encodeURIComponent(e)}`} style={{ "--ancho": `${(por(e) / Math.max(1, casos.length)) * 100}%` } as CSSProperties}>
+            <strong>{por(e)}</strong>
+            <span>{e}</span>
+          </Link>
+        ))}
+      </section>
+
       <div className="rejilla-2">
         <section className="tarjeta">
           <h2>Requieren tu atención</h2>
@@ -131,32 +210,14 @@ export default function Dashboard() {
         </section>
 
         <section className="tarjeta">
-          <h2>Avance de las evaluaciones</h2>
+          <h2>Casos por estado</h2>
           {casos.length === 0 ? (
             <Vacio titulo="Aún no hay casos" texto="Crea el primer caso desde la sección Casos." />
           ) : (
-            <div className="avance">
-              <div
-                className="donut"
-                style={{ "--pct": `${pct}%` } as CSSProperties}
-                role="img"
-                aria-label={`${pct} % de las evaluaciones entregadas`}
-              >
-                <span>{pct}%</span>
-                <small>entregado</small>
-              </div>
-              <ul className="barras">
-                {[...FLUJO, REVOCADO].map((e) => (
-                  <li key={e}>
-                    <span className="barra-etiqueta">{e}</span>
-                    <span className="barra-pista" aria-hidden="true">
-                      <span className="barra-relleno" style={{ width: `${(por(e) / max) * 100}%` }} />
-                    </span>
-                    <span className="barra-valor">{por(e)}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <Dona
+              total={casos.length}
+              datos={[...FLUJO, REVOCADO].map((e) => ({ nombre: e, valor: por(e), color: COLORES[e] }))}
+            />
           )}
         </section>
       </div>

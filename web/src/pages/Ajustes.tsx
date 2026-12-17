@@ -1,5 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Lightbulb, Search } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { Lightbulb, Plus, Search } from "lucide-react";
+import { useAuth } from "../auth";
+import { useToast } from "../components/Toast";
+import Modal from "../components/Modal";
 import { api } from "../api";
 import { etiqueta } from "../components/Datos";
 import { Cargando, ErrorMsg, Vacio } from "../components/Estado";
@@ -15,6 +18,11 @@ type Ajuste = {
 };
 
 export default function Ajustes() {
+  const { usuario } = useAuth();
+  const { avisar } = useToast();
+  const puedeCrear = usuario?.rol === "coordinador" || usuario?.rol === "admin";
+  const [nuevo, setNuevo] = useState(false);
+  const [f, setF] = useState({ dimension: "", limitacion: "", descripcion: "", costo: "", referencia: "" });
   const [ajustes, setAjustes] = useState<Ajuste[] | null>(null);
   const [error, setError] = useState("");
   const [buscar, setBuscar] = useState("");
@@ -32,6 +40,29 @@ export default function Ajustes() {
   useEffect(() => {
     cargar();
   }, [cargar]);
+
+  async function crear(e: FormEvent) {
+    e.preventDefault();
+    try {
+      await api("/ajustes", {
+        method: "POST",
+        body: {
+          dimension: f.dimension.trim().toLowerCase().replace(/\s+/g, "_"),
+          limitacion: f.limitacion.trim(),
+          descripcion: f.descripcion.trim(),
+          costo_estimado: f.costo.trim() || null,
+          referencia: f.referencia.trim() || null,
+          activo: true,
+        },
+      });
+      setNuevo(false);
+      setF({ dimension: "", limitacion: "", descripcion: "", costo: "", referencia: "" });
+      avisar("ok", "Ajuste agregado a la biblioteca.");
+      await cargar();
+    } catch (err) {
+      avisar("error", err instanceof Error ? err.message : "No se pudo agregar el ajuste");
+    }
+  }
 
   const dimensiones = useMemo(() => [...new Set((ajustes ?? []).map((a) => a.dimension))].sort(), [ajustes]);
   const visibles = useMemo(
@@ -53,6 +84,11 @@ export default function Ajustes() {
             Adaptaciones del puesto o del entorno que permiten a la persona desempeñarlo, por dimensión y limitación.
           </p>
         </div>
+        {puedeCrear && (
+          <button className="btn btn-primario" onClick={() => setNuevo(true)}>
+            <Plus size={16} aria-hidden="true" /> Nuevo ajuste
+          </button>
+        )}
       </header>
 
       <section className="tarjeta">
@@ -108,6 +144,31 @@ export default function Ajustes() {
           </ul>
         )}
       </section>
+
+      {nuevo && (
+        <Modal titulo="Nuevo ajuste razonable" onClose={() => setNuevo(false)}>
+          <form onSubmit={crear}>
+            <label htmlFor="a-dim">Dimensión</label>
+            <input id="a-dim" type="text" required value={f.dimension} onChange={(e) => setF({ ...f, dimension: e.target.value })} placeholder="Ej.: manipulación fina" />
+            <label htmlFor="a-lim">Limitación que atiende</label>
+            <input id="a-lim" type="text" required value={f.limitacion} onChange={(e) => setF({ ...f, limitacion: e.target.value })} />
+            <label htmlFor="a-desc">Descripción del ajuste</label>
+            <textarea id="a-desc" className="area" rows={3} required value={f.descripcion} onChange={(e) => setF({ ...f, descripcion: e.target.value })} />
+            <label htmlFor="a-costo">Costo estimado (opcional)</label>
+            <input id="a-costo" type="text" value={f.costo} onChange={(e) => setF({ ...f, costo: e.target.value })} />
+            <label htmlFor="a-ref">Referencia (opcional)</label>
+            <input id="a-ref" type="text" value={f.referencia} onChange={(e) => setF({ ...f, referencia: e.target.value })} />
+            <div className="modal-pie">
+              <button type="button" className="btn btn-fantasma" onClick={() => setNuevo(false)}>
+                Cancelar
+              </button>
+              <button type="submit" className="btn btn-primario" disabled={!f.dimension.trim() || !f.limitacion.trim() || !f.descripcion.trim()}>
+                Guardar ajuste
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </>
   );
 }

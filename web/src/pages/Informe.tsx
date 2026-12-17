@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, BadgeCheck, Download, FileDown } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Download, FileDown, Printer } from "lucide-react";
 import { api, ApiError, descargar } from "../api";
 import Badge from "../components/Badge";
 import { Cargando, ErrorMsg, Vacio } from "../components/Estado";
@@ -110,6 +110,9 @@ export default function Informe() {
             </div>
             {informe.pdf_path && (
               <div className="acciones-fila">
+                <button className="btn btn-fantasma" onClick={() => window.print()}>
+                  <Printer size={16} aria-hidden="true" /> Imprimir
+                </button>
                 <button className="btn btn-fantasma" onClick={bajarPdf}>
                   <Download size={16} aria-hidden="true" /> Descargar PDF
                 </button>

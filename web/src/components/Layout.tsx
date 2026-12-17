@@ -6,12 +6,15 @@ import {
   ChevronRight,
   ClipboardList,
   LayoutDashboard,
+  Library,
   Lightbulb,
+  LifeBuoy,
   LogOut,
   Menu,
   MonitorSmartphone,
   PanelLeftClose,
   PanelLeftOpen,
+  Search,
   ScrollText,
   Users,
   X,
@@ -21,6 +24,9 @@ import { usePrefs } from "../prefs";
 import { rolLegible } from "../format";
 import Logo from "./Logo";
 import AccesibilidadMenu from "./AccesibilidadMenu";
+import Paleta from "./Paleta";
+import Campana from "./Campana";
+import SesionInactiva from "./SesionInactiva";
 
 const principal = [
   { to: "/", texto: "Panel", Icono: LayoutDashboard, end: true },
@@ -28,9 +34,11 @@ const principal = [
   { to: "/puestos", texto: "Puestos", Icono: Briefcase, end: false },
   { to: "/estaciones", texto: "Estaciones", Icono: MonitorSmartphone, end: false },
   { to: "/ajustes", texto: "Ajustes razonables", Icono: Lightbulb, end: false },
+  { to: "/ayuda", texto: "Centro de ayuda", Icono: LifeBuoy, end: false },
 ];
 
 const administracion = [
+  { to: "/contenido", texto: "Consola de contenido", Icono: Library, roles: ["coordinador", "admin"] },
   { to: "/estadisticas", texto: "Estadísticas", Icono: BarChart3, roles: ["coordinador", "admin"] },
   { to: "/usuarios", texto: "Usuarios", Icono: Users, roles: ["admin"] },
   { to: "/auditoria", texto: "Auditoría", Icono: ScrollText, roles: ["admin"] },
@@ -54,6 +62,8 @@ function migas(ruta: string): { texto: string; to?: string }[] {
   if (ruta === "/casos") return [{ texto: "Casos" }];
   if (ruta === "/puestos") return [{ texto: "Puestos" }];
   if (ruta === "/estaciones") return [{ texto: "Estaciones" }];
+  if (ruta === "/ayuda") return [{ texto: "Centro de ayuda" }];
+  if (ruta === "/contenido") return [{ texto: "Consola de contenido" }];
   if (ruta === "/ajustes") return [{ texto: "Ajustes razonables" }];
   if (ruta === "/estadisticas") return [{ texto: "Estadísticas" }];
   if (ruta === "/usuarios") return [{ texto: "Usuarios" }];
@@ -65,6 +75,7 @@ export default function Layout() {
   const { usuario, logout } = useAuth();
   const { colapsado, setColapsado } = usePrefs();
   const [movil, setMovil] = useState(false);
+  const [buscando, setBuscando] = useState(false);
   const { pathname } = useLocation();
   const ruta = migas(pathname);
 
@@ -79,6 +90,18 @@ export default function Layout() {
     window.scrollTo(0, 0);
     document.getElementById("contenido")?.focus({ preventScroll: true });
   }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Atajo Ctrl/Cmd + K para la búsqueda rápida
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setBuscando((b) => !b);
+      }
+    };
+    document.addEventListener("keydown", tecla);
+    return () => document.removeEventListener("keydown", tecla);
+  }, []);
 
   // Cierra el menú móvil al navegar y con Escape
   useEffect(() => setMovil(false), [pathname]);
@@ -200,6 +223,12 @@ export default function Layout() {
           </nav>
 
           <div className="barra-acciones">
+            <button type="button" className="btn-buscar" onClick={() => setBuscando(true)} aria-label="Búsqueda rápida (Ctrl K)">
+              <Search size={16} aria-hidden="true" />
+              <span>Buscar...</span>
+              <kbd>Ctrl K</kbd>
+            </button>
+            <Campana />
             <AccesibilidadMenu />
           </div>
         </header>
@@ -212,6 +241,8 @@ export default function Layout() {
           <span>La IA propone; el especialista decide.</span>
         </footer>
       </div>
+      <SesionInactiva />
+      {buscando && <Paleta onClose={() => setBuscando(false)} />}
     </div>
   );
 }

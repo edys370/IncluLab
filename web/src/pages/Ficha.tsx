@@ -134,7 +134,7 @@ export default function Ficha() {
         <div>
           <h1>Ficha funcional (CIF)</h1>
           <p className="suave">
-            {version ? `Versión vigente: v${version}. Cada guardado crea una versión nueva.` : "Aún no hay ficha: se creará la versión 1."}
+            {version ? "Tus cambios se guardan con su historial: siempre puedes ver quién cambió qué y cuándo." : "Aún no hay ficha. Se creará al guardar."}
           </p>
         </div>
         <button className="btn btn-primario" onClick={guardar} disabled={guardando}>

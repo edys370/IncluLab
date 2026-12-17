@@ -1,16 +1,47 @@
-export function txt(v: unknown): string {
-  if (v === null || v === undefined) return "—";
-  if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") return String(v);
-  try {
-    return JSON.stringify(v);
-  } catch {
-    return String(v);
-  }
-}
+const ETIQUETAS: Record<string, string> = {
+  fuente: "Fuente",
+  version: "Versión",
+  estacion_jetson: "Estación",
+  ficha_funcional: "Ficha funcional",
+  perfil_funcional: "Perfil funcional",
+  entrevista_turno: "Respuesta de entrevista",
+  estacion_ejecucion: "Práctica en estación",
+  contenido_version: "Contenido",
+  ajuste_razonable: "Ajuste razonable",
+  exportacion_csv: "Exportación de datos",
+  borrador: "En preparación",
+  activo: "Activo",
+  inactivo: "Inactivo",
+  online: "En línea",
+  offline: "Sin conexión",
+  con_ajustes: "Con ajustes",
+  sin_ajustes: "Sin ajustes",
+  estado_origen: "Estado anterior",
+  estado_destino: "Estado nuevo",
+  motivo: "Motivo",
+  caso_id: "Caso",
+  ejecucion_id: "Práctica",
+  duracion_seg: "Duración (segundos)",
+};
 
 export function etiqueta(clave: string): string {
-  const t = clave.replace(/_/g, " ");
+  const conocida = ETIQUETAS[clave];
+  if (conocida) return conocida;
+  const t = clave.replace(/_/g, " ").trim();
   return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+export function txt(v: unknown): string {
+  if (v === null || v === undefined || v === "") return "—";
+  if (typeof v === "boolean") return v ? "Sí" : "No";
+  if (typeof v === "number") return v.toLocaleString("es-EC");
+  if (typeof v === "string") return ETIQUETAS[v] ?? v;
+  if (Array.isArray(v)) return v.length === 0 ? "—" : v.map((x) => txt(x)).join(", ");
+  if (typeof v === "object") {
+    const e = Object.entries(v as Record<string, unknown>);
+    return e.length === 0 ? "—" : e.map(([k, x]) => `${etiqueta(k)}: ${txt(x)}`).join(" · ");
+  }
+  return String(v);
 }
 
 /** Muestra un objeto cualquiera como lista de datos (clave: valor). */

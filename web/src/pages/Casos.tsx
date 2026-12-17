@@ -1,18 +1,25 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { Plus, Search } from "lucide-react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowRight, Columns3, FileDown, List, Plus, Search } from "lucide-react";
+import { useAuth } from "../auth";
 import { api } from "../api";
-import { hace } from "../format";
-import { FLUJO, REVOCADO, type Caso } from "../types";
+import { fechaHora, hace } from "../format";
+import { FLUJO, REVOCADO, SIGUIENTE, type Caso } from "../types";
+import { useToast } from "../components/Toast";
 import Badge from "../components/Badge";
 import Modal from "../components/Modal";
-import { Cargando, ErrorMsg, Vacio } from "../components/Estado";
+import { ErrorMsg, Vacio } from "../components/Estado";
 
 export default function Casos() {
   const navegar = useNavigate();
+  const { avisar } = useToast();
+  const { usuario } = useAuth();
+  const [soloMios, setSoloMios] = useState(false);
+  const [params] = useSearchParams();
+  const [vista, setVista] = useState<"lista" | "tablero">("lista");
   const [casos, setCasos] = useState<Caso[] | null>(null);
   const [error, setError] = useState("");
-  const [estado, setEstado] = useState("");
+  const [estado, setEstado] = useState(params.get("estado") ?? "");
   const [buscar, setBuscar] = useState("");
   const [nuevo, setNuevo] = useState(false);
 
@@ -33,9 +40,26 @@ export default function Casos() {
   }, [cargar]);
 
   const visibles = useMemo(
-    () => (casos ?? []).filter((c) => c.codigo_seudonimo.toLowerCase().includes(buscar.trim().toLowerCase())),
-    [casos, buscar]
+    () =>
+      (casos ?? []).filter(
+        (c) =>
+          c.codigo_seudonimo.toLowerCase().includes(buscar.trim().toLowerCase()) &&
+          (!soloMios || c.especialista_id === usuario?.id)
+      ),
+    [casos, buscar, soloMios, usuario]
   );
+
+  function exportar() {
+    const filas = [["Código", "Estado", "Última actualización"], ...visibles.map((c) => [c.codigo_seudonimo, c.estado, fechaHora(c.actualizado_en)])];
+    const csv = "\ufeff" + filas.map((f) => f.map((x) => `"${x.replace(/"/g, '""')}"`).join(";")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "casos.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+    avisar("ok", "Lista de casos descargada.");
+  }
 
   return (
     <>
@@ -44,9 +68,19 @@ export default function Casos() {
           <h1>Casos</h1>
           <p className="suave">Personas evaluadas, identificadas solo por su código seudónimo.</p>
         </div>
-        <button className="btn btn-primario" onClick={() => setNuevo(true)}>
-          <Plus size={16} aria-hidden="true" /> Nuevo caso
-        </button>
+        <div className="hero-acciones">
+          <div className="vista-toggle" role="group" aria-label="Tipo de vista">
+            <button type="button" aria-pressed={vista === "lista"} onClick={() => setVista("lista")}>
+              <List size={16} aria-hidden="true" /> Lista
+            </button>
+            <button type="button" aria-pressed={vista === "tablero"} onClick={() => setVista("tablero")}>
+              <Columns3 size={16} aria-hidden="true" /> Tablero
+            </button>
+          </div>
+          <button className="btn btn-primario" onClick={() => setNuevo(true)}>
+            <Plus size={16} aria-hidden="true" /> Nuevo caso
+          </button>
+        </div>
       </header>
 
       <section className="tarjeta">
@@ -64,6 +98,10 @@ export default function Casos() {
               onChange={(e) => setBuscar(e.target.value)}
             />
           </div>
+          <label className="opcion" style={{ margin: 0 }}>
+            <input type="checkbox" checked={soloMios} onChange={(e) => setSoloMios(e.target.checked)} />
+            Solo mis casos
+          </label>
           <div>
             <label htmlFor="estado" className="solo-lector">
               Filtrar por estado
@@ -77,17 +115,46 @@ export default function Casos() {
               ))}
             </select>
           </div>
+          <button type="button" className="btn btn-fantasma" onClick={exportar} disabled={visibles.length === 0}>
+            <FileDown size={16} aria-hidden="true" /> Descargar lista
+          </button>
         </div>
 
         {error && <ErrorMsg mensaje={error} onReintentar={cargar} />}
-        {!error && !casos && <Cargando />}
+        {!error && !casos && <div className="esqueleto esq-tarjeta" role="status" aria-label="Cargando casos" />}
         {casos && visibles.length === 0 && (
           <Vacio
             titulo={casos.length === 0 ? "Aún no hay casos" : "Sin resultados"}
             texto={casos.length === 0 ? "Crea el primer caso para iniciar una evaluación." : "Prueba con otro código o estado."}
           />
         )}
-        {casos && visibles.length > 0 && (
+        {casos && visibles.length > 0 && vista === "tablero" && (
+          <div className="tablero">
+            {[...FLUJO, REVOCADO].map((e) => {
+              const col = visibles.filter((c) => c.estado === e);
+              return (
+                <section key={e} className="columna-tab" aria-label={e}>
+                  <h3>
+                    {e} <span>{col.length}</span>
+                  </h3>
+                  {col.length === 0 && <p className="col-vacia">Sin casos</p>}
+                  {col.map((c) => (
+                    <Link key={c.id} to={`/casos/${c.id}`} className="tarjeta-caso">
+                      <strong>{c.codigo_seudonimo}</strong>
+                      <small>{hace(c.actualizado_en)}</small>
+                      {SIGUIENTE[c.estado] && (
+                        <span className="siguiente">
+                          Siguiente: {SIGUIENTE[c.estado]} <ArrowRight size={13} aria-hidden="true" />
+                        </span>
+                      )}
+                    </Link>
+                  ))}
+                </section>
+              );
+            })}
+          </div>
+        )}
+        {casos && visibles.length > 0 && vista === "lista" && (
           <div className="tabla-scroll">
             <table className="tabla">
               <caption className="solo-lector">Lista de casos</caption>
@@ -124,7 +191,10 @@ export default function Casos() {
         )}
       </section>
 
-      {nuevo && <NuevoCaso onClose={() => setNuevo(false)} onCreado={(id) => navegar(`/casos/${id}`)} />}
+      {nuevo && <NuevoCaso onClose={() => setNuevo(false)} onCreado={(id) => {
+            avisar("ok", "Caso creado. Ahora registra el consentimiento informado.");
+            navegar(`/casos/${id}`);
+          }} />}
     </>
   );
 }

@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Plus, Search, Trash2 } from "lucide-react";
+import { Download, Plus, Rocket, Search, Trash2 } from "lucide-react";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import type { Puesto } from "../types";
 import { etiqueta } from "../components/Datos";
+import { useToast } from "../components/Toast";
+import FilasClaveValor, { paresAObjeto, type Par } from "../components/FilasClaveValor";
 import Modal from "../components/Modal";
 import { Cargando, ErrorMsg, Vacio } from "../components/Estado";
 
@@ -11,6 +13,13 @@ type Fila = { dim: string; nivel: string };
 
 export default function Puestos() {
   const { usuario } = useAuth();
+  const { avisar } = useToast();
+  const [onet, setOnet] = useState(false);
+  const [oCodigo, setOCodigo] = useState("");
+  const [oTitulo, setOTitulo] = useState("");
+  const [oHab, setOHab] = useState<Par[]>([{ clave: "", valor: "" }]);
+  const [oCap, setOCap] = useState<Par[]>([{ clave: "", valor: "" }]);
+  const [oCtx, setOCtx] = useState<Par[]>([{ clave: "", valor: "" }]);
   const puedeCrear = usuario?.rol === "coordinador" || usuario?.rol === "admin";
   const [puestos, setPuestos] = useState<Puesto[] | null>(null);
   const [error, setError] = useState("");
@@ -42,6 +51,46 @@ export default function Puestos() {
       ),
     [puestos, buscar]
   );
+
+  async function publicar(p: Puesto) {
+    try {
+      await api(`/puestos/${p.id}`, { method: "PATCH", body: { estado: "activo" } });
+      avisar("ok", `«${p.nombre}» ya está disponible para la compatibilidad.`);
+      await cargar();
+    } catch (err) {
+      avisar("error", err instanceof Error ? err.message : "No se pudo publicar el puesto");
+    }
+  }
+
+  async function importar(e: FormEvent) {
+    e.preventDefault();
+    try {
+      await api("/puestos/importar-onet", {
+        method: "POST",
+        body: {
+          items: [
+            {
+              onet_code: oCodigo.trim(),
+              title: oTitulo.trim(),
+              skills: paresAObjeto(oHab),
+              abilities: paresAObjeto(oCap),
+              work_context: paresAObjeto(oCtx),
+            },
+          ],
+        },
+      });
+      setOnet(false);
+      setOCodigo("");
+      setOTitulo("");
+      setOHab([{ clave: "", valor: "" }]);
+      setOCap([{ clave: "", valor: "" }]);
+      setOCtx([{ clave: "", valor: "" }]);
+      avisar("ok", "Puesto importado. Queda en preparación hasta que lo revises y publiques.");
+      await cargar();
+    } catch (err) {
+      avisar("error", err instanceof Error ? err.message : "No se pudo importar el puesto");
+    }
+  }
 
   async function crear(e: FormEvent) {
     e.preventDefault();
@@ -77,9 +126,14 @@ export default function Puestos() {
           <p className="suave">Puestos de trabajo y lo que cada uno exige a la persona.</p>
         </div>
         {puedeCrear && (
-          <button className="btn btn-primario" onClick={() => setNuevo(true)}>
-            <Plus size={16} aria-hidden="true" /> Nuevo puesto
-          </button>
+          <div className="hero-acciones">
+            <button className="btn btn-fantasma" onClick={() => setOnet(true)}>
+              <Download size={16} aria-hidden="true" /> Importar de O*NET
+            </button>
+            <button className="btn btn-primario" onClick={() => setNuevo(true)}>
+              <Plus size={16} aria-hidden="true" /> Nuevo puesto
+            </button>
+          </div>
         )}
       </header>
 
@@ -152,8 +206,13 @@ export default function Puestos() {
                   )}
                   <div className="puesto-pie">
                     <span className={`badge ${p.estado === "activo" ? "b-verde" : "b-gris"}`}>
-                      {etiqueta(p.estado)}
+                      {p.estado === "activo" ? "Disponible" : etiqueta(p.estado)}
                     </span>
+                    {p.estado !== "activo" && puedeCrear && (
+                      <button className="btn btn-pequeno btn-fantasma" onClick={() => publicar(p)}>
+                        <Rocket size={14} aria-hidden="true" /> Publicar
+                      </button>
+                    )}
                     {p.fuente && <span className="suave">Fuente: {p.fuente}</span>}
                   </div>
                 </li>
@@ -162,6 +221,29 @@ export default function Puestos() {
           </ul>
         )}
       </section>
+
+      {onet && (
+        <Modal titulo="Importar puesto de O*NET" onClose={() => setOnet(false)}>
+          <form onSubmit={importar}>
+            <label htmlFor="o-cod">Código O*NET</label>
+            <input id="o-cod" type="text" required value={oCodigo} onChange={(e) => setOCodigo(e.target.value)} placeholder="Ej.: 43-4051.00" />
+            <label htmlFor="o-tit">Nombre del puesto</label>
+            <input id="o-tit" type="text" required value={oTitulo} onChange={(e) => setOTitulo(e.target.value)} />
+            <FilasClaveValor titulo="Habilidades" pares={oHab} onChange={setOHab} etiquetaClave="Habilidad" etiquetaValor="Nivel" />
+            <FilasClaveValor titulo="Capacidades" pares={oCap} onChange={setOCap} etiquetaClave="Capacidad" etiquetaValor="Nivel" />
+            <FilasClaveValor titulo="Contexto de trabajo" pares={oCtx} onChange={setOCtx} etiquetaClave="Condición" etiquetaValor="Detalle" />
+            <p className="suave nota">El puesto queda en preparación hasta que INCLULAB lo revise y lo publique.</p>
+            <div className="modal-pie">
+              <button type="button" className="btn btn-fantasma" onClick={() => setOnet(false)}>
+                Cancelar
+              </button>
+              <button type="submit" className="btn btn-primario" disabled={!oCodigo.trim() || !oTitulo.trim()}>
+                Importar
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
 
       {nuevo && (
         <Modal titulo="Nuevo puesto" onClose={() => setNuevo(false)}>

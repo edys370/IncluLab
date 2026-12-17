@@ -94,7 +94,7 @@ export default function Estaciones() {
         method: "POST",
         body: { ejecucion_id: ejecucionId.trim(), mediciones },
       });
-      setAviso({ tipo: "ok", texto: "Mediciones guardadas (registro manual)." });
+      setAviso({ tipo: "ok", texto: "Mediciones guardadas." });
       setManual(null);
       setFilas([{ clave: "", valor: "" }]);
     } catch (e) {
@@ -107,7 +107,7 @@ export default function Estaciones() {
       <header className="cabecera">
         <div>
           <h1>Estaciones</h1>
-          <p className="suave">Puestos físicos con Jetson. Si una estación falla, registra las mediciones a mano.</p>
+          <p className="suave">Estaciones prácticas del laboratorio. Si una no está disponible, registra las mediciones a mano.</p>
         </div>
         <button className="btn btn-fantasma" onClick={cargar}>
           Actualizar
@@ -135,7 +135,7 @@ export default function Estaciones() {
                 <span className={`badge ${enLinea(e) ? "b-verde" : "b-gris"}`}>{enLinea(e) ? "En línea" : "Sin conexión"}</span>
               </div>
               <p className="suave">
-                Última señal: {e.ultimo_heartbeat ? hace(e.ultimo_heartbeat) : "nunca"}
+                Última conexión: {e.ultimo_heartbeat ? hace(e.ultimo_heartbeat) : "sin registro"}
               </p>
               <div className="acciones-fila">
                 <button

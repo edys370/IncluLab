@@ -73,7 +73,7 @@ export default function Perfil() {
         </div>
         {perfil && (
           <span className={`badge ${perfil.aprobado ? "b-verde" : "b-ambar"}`}>
-            {perfil.aprobado ? "Aprobado" : "Pendiente de aprobación"} · v{perfil.version}
+            {perfil.aprobado ? "Perfil aprobado" : "Listo para tu revisión"}
           </span>
         )}
       </header>

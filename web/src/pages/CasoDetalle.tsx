@@ -227,7 +227,6 @@ export default function CasoDetalle() {
         <FormReasignar
           casoId={caso.id}
           actual={caso.especialista_id}
-          esAdmin={usuario?.rol === "admin"}
           onClose={() => setReasignar(false)}
           onListo={async () => {
             setReasignar(false);
@@ -256,18 +255,16 @@ export default function CasoDetalle() {
   );
 }
 
-type EspecialistaOpt = { id: string; email: string; rol: string; activo: boolean };
+type EspecialistaOpt = { id: string; email: string };
 
 function FormReasignar({
   casoId,
   actual,
-  esAdmin,
   onClose,
   onListo,
 }: {
   casoId: string;
   actual: string | null;
-  esAdmin: boolean;
   onClose: () => void;
   onListo: () => void;
 }) {
@@ -278,15 +275,14 @@ function FormReasignar({
   const [enviando, setEnviando] = useState(false);
 
   useEffect(() => {
-    if (!esAdmin) return;
-    api<EspecialistaOpt[]>("/admin/usuarios")
+    api<EspecialistaOpt[]>("/casos/especialistas")
       .then((u) => {
-        const esp = u.filter((x) => x.rol === "especialista" && x.activo && x.id !== actual);
+        const esp = u.filter((x) => x.id !== actual);
         setLista(esp);
         setDestino(esp[0]?.id ?? "");
       })
       .catch(() => undefined);
-  }, [esAdmin, actual]);
+  }, [actual]);
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
@@ -313,7 +309,7 @@ function FormReasignar({
           </div>
         )}
         <label htmlFor="destino">Nuevo especialista</label>
-        {esAdmin && lista.length > 0 ? (
+        {lista.length > 0 ? (
           <select id="destino" value={destino} onChange={(e) => setDestino(e.target.value)} required>
             {lista.map((u) => (
               <option key={u.id} value={u.id}>
@@ -324,7 +320,7 @@ function FormReasignar({
         ) : (
           <>
             <input id="destino" required value={destino} onChange={(e) => setDestino(e.target.value)} />
-            <p className="suave nota">Pega el identificador del especialista que recibirá el caso.</p>
+            <p className="suave nota">No hay otros especialistas disponibles en este momento.</p>
           </>
         )}
         <label htmlFor="motivo">Motivo</label>
