@@ -1,7 +1,5 @@
 .PHONY: help init-secrets up up-jetson down restart status logs seed migrate backup purga lint test cov test-e2e
 
-WEB_COMPOSE := web/docker-compose.yml
-
 # ==============================================================================
 # Detección de sistema operativo:
 #   - Windows (OS=Windows_NT) -> PowerShell
@@ -24,11 +22,10 @@ init-secrets: ## Crea secrets/, backup/ y .env si no existen (Windows PowerShell
 
 up: init-secrets ## Levanta todo el stack (backend + frontend), espera /health y carga datos semilla
 	docker compose up -d --build
-	docker compose -f $(WEB_COMPOSE) up -d --build
 	@Write-Host 'Esperando a que la API responda en http://localhost:8000/health...'
 	@for ($$i = 1; $$i -le 30; $$i++) { try { $$r = Invoke-RestMethod -Uri 'http://localhost:8000/health' -TimeoutSec 2; if ($$r.status -eq 'ok') { Write-Host 'API lista.'; break } } catch {}; Start-Sleep -Seconds 2 }
 	docker compose exec -T api python -m seed
-	@Write-Host 'INCLULAB-AI listo: Frontend en http://localhost:3000 | API en http://localhost:8000/docs'
+	@Write-Host 'INCLULAB-AI listo: Frontend en http://localhost:18080 | API en http://localhost:8000/docs'
 
 else
 SHELL := /bin/bash
@@ -53,7 +50,6 @@ init-secrets: ## Crea secrets/, backup/ y .env si no existen (macOS / Linux)
 
 up: init-secrets ## Levanta todo el stack (backend + frontend), espera /health y carga datos semilla
 	docker compose up -d --build
-	docker compose -f $(WEB_COMPOSE) up -d --build
 	@echo "Esperando a que la API responda en http://localhost:8000/health..."
 	@for i in $$(seq 1 30); do \
 		if curl -fsS http://localhost:8000/health >/dev/null 2>&1; then \
@@ -63,7 +59,7 @@ up: init-secrets ## Levanta todo el stack (backend + frontend), espera /health y
 		sleep 2; \
 	done
 	docker compose exec -T api python -m seed
-	@echo "INCLULAB-AI listo: Frontend en http://localhost:3000 | API en http://localhost:8000/docs"
+	@echo "INCLULAB-AI listo: Frontend en http://localhost:18080 | API en http://localhost:8000/docs"
 
 endif
 
@@ -71,14 +67,12 @@ endif
 # Comandos comunes (macOS / Linux / Windows PowerShell)
 # ==============================================================================
 down: ## Detiene todos los servicios
-	docker compose -f $(WEB_COMPOSE) down
 	docker compose down
 
 restart: down up ## Reinicia todos los servicios
 
 status: ## Muestra el estado de los contenedores
 	docker compose ps
-	docker compose -f $(WEB_COMPOSE) ps
 
 logs: ## Sigue los logs del stack principal
 	docker compose logs -f --tail=100
