@@ -35,6 +35,8 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://inclulab:${DB_PASSWORD:-inclulab_dev_pass}@postgres:5432/inclulab
       OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.1:8b}
+      OLLAMA_TIMEOUT_SEC: ${OLLAMA_TIMEOUT_SEC:-3.0}
       SECRET_KEY_FILE: /run/secrets/app_secret
     secrets:
       - db_password

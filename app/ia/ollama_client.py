@@ -44,6 +44,19 @@ def _validate_local_url(base_url: str) -> str:
     return base_url.rstrip("/")
 
 
+def _resolve_timeout_sec(timeout_sec: float | None, default: float = 3.0) -> float:
+    if timeout_sec is not None:
+        return float(timeout_sec)
+    raw = os.getenv("OLLAMA_TIMEOUT_SEC", "").strip()
+    if not raw:
+        return default
+    try:
+        parsed = float(raw)
+        return parsed if parsed > 0 else default
+    except ValueError:
+        return default
+
+
 class OllamaClient:
     """Cliente síncrono/asíncrono para inferencia LLM local vía Ollama."""
 
@@ -51,12 +64,12 @@ class OllamaClient:
         self,
         base_url: str | None = None,
         default_model: str | None = None,
-        timeout_sec: float = 3.0,
+        timeout_sec: float | None = None,
     ) -> None:
         raw_url = base_url or os.getenv("OLLAMA_BASE_URL", "http://ollama:11434")
         self.base_url = _validate_local_url(raw_url)
         self.default_model = default_model or os.getenv("OLLAMA_MODEL", "llama3.1:8b")
-        self.timeout_sec = timeout_sec
+        self.timeout_sec = _resolve_timeout_sec(timeout_sec)
 
     def generate(
         self,

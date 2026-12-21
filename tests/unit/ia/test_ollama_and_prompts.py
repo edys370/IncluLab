@@ -175,3 +175,16 @@ def test_prompts_entrevista_perfil_y_compatibilidad() -> None:
     assert "Auxiliar administrativo" in prompt_comp
     assert "85/100" in prompt_comp
     assert "30" not in prompt_comp
+
+
+def test_ollama_client_timeout_desde_env(monkeypatch) -> None:
+    monkeypatch.setenv("OLLAMA_TIMEOUT_SEC", "1.2")
+    client_env = OllamaClient(base_url="http://localhost:11434")
+    assert client_env.timeout_sec == 1.2
+
+    client_override = OllamaClient(base_url="http://localhost:11434", timeout_sec=5.0)
+    assert client_override.timeout_sec == 5.0
+
+    monkeypatch.setenv("OLLAMA_TIMEOUT_SEC", "invalido")
+    client_fallback = OllamaClient(base_url="http://localhost:11434")
+    assert client_fallback.timeout_sec == 3.0
